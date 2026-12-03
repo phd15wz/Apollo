@@ -21,6 +21,10 @@ Jessie skim before any live use. This package does not place those closes.
 Amend stays on demo. Withdrawal stays out. The temporary 2026-11-19 book,
 its 2x / 30 USDT / 15 USDT / 7 USDT policy, and the 15-minute check note
 are in `docs/pilot-risk-plan-runbook.md`. That note is not live clearance.
+Owner place, cancel, and reduce-only close of a basket of those same four
+names is a separate dry-run-first command in `docs/on-demand-commands.md`.
+It does not change the pinned controller. Nothing in that command sets
+`OKX_LIVE_TRADE` or adds Withdraw.
 
 Docs: [OKX API v5](https://www.okx.com/docs-v5/en/). This package is written
 from those public endpoints. It does not vendor [OKX Agent Trade Kit](https://github.com/okx/agent-trade-kit).

@@ -1,0 +1,39 @@
+{
+  "binding": {
+    "gross_cap_usdt": "30",
+    "initial_margin_cap_usdt": "15",
+    "legs": [
+      {
+        "close_side": "sell",
+        "inst_id": "MU-USDT-SWAP",
+        "max_sz": "0.01",
+        "open_side": "buy"
+      },
+      {
+        "close_side": "sell",
+        "inst_id": "LITE-USDT-SWAP",
+        "max_sz": "0.01",
+        "open_side": "buy"
+      },
+      {
+        "close_side": "sell",
+        "inst_id": "COHR-USDT-SWAP",
+        "max_sz": "0.02",
+        "open_side": "buy"
+      },
+      {
+        "close_side": "buy",
+        "inst_id": "QQQ-USDT-SWAP",
+        "max_sz": "0.01",
+        "open_side": "sell"
+      }
+    ],
+    "leverage": "2",
+    "lot_step": "0.01",
+    "net_loss_trigger_usdt": "7",
+    "schema": 1,
+    "source_plan_id": "2026-11-19-mu-lite-cohr-qqq",
+    "td_mode": "isolated"
+  },
+  "fingerprint": "3ba3a810fd876773"
+}
