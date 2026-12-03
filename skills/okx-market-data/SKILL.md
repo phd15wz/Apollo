@@ -75,10 +75,21 @@ name beyond MU, SKHY, LITE, TSM, and QQQ, or add a withdrawal path.
    above the cap, `ccy`, set-position-mode, and set-account-level stay
    refused. Do not widen this call.
 
+5. **On-demand basket** (`docs/on-demand-commands.md`) is a separate
+   command next to the pinned selected-plan controller. It is not the
+   mild-3.1 stub and it does not add a name. Dry-run is the default.
+   `plan` prints a basket and does not open a private client. `execute
+   --live --confirm send-live` is the only send, and it still does not set
+   `OKX_LIVE_TRADE`. Closes are reduce-only, including a QQQ buy-to-cover.
+   The $7 trigger and leg stops stay in force. Use it only after an explicit
+   owner instruction. Do not hand-place outside it, and do not edit the
+   pinned controller in place.
+
 If a task needs an endpoint outside the public allowlist and outside the
 stage-2 allowlist (trade routes, balance/positions/funding reads, and
 isolated set-leverage), stop and tell the owner. Do not work around either
-allowlist.
+allowlist. The on-demand command is the reviewed basket path. It is not a
+new endpoint and it is not a withdrawal path.
 
 ## How to call it
 
