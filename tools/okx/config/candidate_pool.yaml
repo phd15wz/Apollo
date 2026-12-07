@@ -1,0 +1,687 @@
+# Candidate pool. Every name is investable. There is no research tier.
+# Contract fields were copied from OKX public
+# GET /api/v5/public/instruments?instType=SWAP on 2026-12-07.
+# Do not edit tick size, lot size, contract value, or listing state by hand.
+# Exchange max leverage on these rows is 50. Operating leverage stays in risk.json.
+# SNDK state on that pull is live, so the old pending_contract_confirm flag is false.
+
+agreed: "2026-10"
+venue: OKX
+inst_type: SWAP
+admission: investable
+
+groups:
+  chips:
+    shared_cap: true
+    tickers: [NVDA, AMD, AVGO, INTC, MRVL, TSM, ARM, QCOM]
+  memory:
+    shared_cap: true
+    tickers: [MU, SKHY, SNDK, WDC]
+  data_center_cloud:
+    shared_cap: true
+    tickers: [CRWV, NBIS]
+  optical:
+    shared_cap: true
+    tickers: [LITE, COHR, AAOI]
+  semiconductor_equipment:
+    shared_cap: true
+    tickers: [ASML, AMAT, LRCX]
+  platforms:
+    shared_cap: false
+    tickers: [GOOGL, META, ORCL, SPCX]
+  servers:
+    shared_cap: false
+    tickers: [SMCI, DELL]
+  other:
+    shared_cap: false
+    tickers: [MSFT, AMZN, PLTR, GLW, GEV, CRDO, ALAB, VRT, IREN, QQQ]
+
+instruments:
+  - ticker: NVDA
+    name: Nvidia
+    okx_inst_id: NVDA-USDT-SWAP
+    status: investable
+    inst_family: NVDA-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: NVDA
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1772607600000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [chips]
+  - ticker: AMD
+    name: AMD
+    okx_inst_id: AMD-USDT-SWAP
+    status: investable
+    inst_family: AMD-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: AMD
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1773223200000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [chips]
+  - ticker: AVGO
+    name: Broadcom
+    okx_inst_id: AVGO-USDT-SWAP
+    status: investable
+    inst_family: AVGO-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: AVGO
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1777442400000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [chips]
+  - ticker: INTC
+    name: Intel
+    okx_inst_id: INTC-USDT-SWAP
+    status: investable
+    inst_family: INTC-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: INTC
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.1"
+    min_sz: "0.1"
+    listing_state: live
+    list_time_ms: "1772089200000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [chips]
+  - ticker: MRVL
+    name: Marvell
+    okx_inst_id: MRVL-USDT-SWAP
+    status: investable
+    inst_family: MRVL-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: MRVL
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1778581800000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [chips]
+  - ticker: TSM
+    name: TSMC
+    okx_inst_id: TSM-USDT-SWAP
+    status: investable
+    inst_family: TSM-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: TSM
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1773223200000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [chips]
+  - ticker: MU
+    name: Micron
+    okx_inst_id: MU-USDT-SWAP
+    status: investable
+    inst_family: MU-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: MU
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1772608500000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [memory]
+  - ticker: SKHY
+    name: SK hynix
+    okx_inst_id: SKHY-USDT-SWAP
+    status: investable
+    inst_family: SKHY-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: SKHY
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1783699800000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [memory]
+  - ticker: SNDK
+    name: SanDisk
+    okx_inst_id: SNDK-USDT-SWAP
+    status: investable
+    inst_family: SNDK-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: SNDK
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.001"
+    min_sz: "0.001"
+    listing_state: live
+    list_time_ms: "1772609400000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [memory]
+  - ticker: CRWV
+    name: CoreWeave
+    okx_inst_id: CRWV-USDT-SWAP
+    status: investable
+    inst_family: CRWV-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: CRWV
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1775822400000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [data_center_cloud]
+  - ticker: NBIS
+    name: Nebius
+    okx_inst_id: NBIS-USDT-SWAP
+    status: investable
+    inst_family: NBIS-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: NBIS
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1779182100000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [data_center_cloud]
+  - ticker: LITE
+    name: Lumentum
+    okx_inst_id: LITE-USDT-SWAP
+    status: investable
+    inst_family: LITE-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: LITE
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1778231700000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [optical]
+  - ticker: GOOGL
+    name: Google
+    okx_inst_id: GOOGL-USDT-SWAP
+    status: investable
+    inst_family: GOOGL-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: GOOGL
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1772610300000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [platforms]
+  - ticker: META
+    name: Meta
+    okx_inst_id: META-USDT-SWAP
+    status: investable
+    inst_family: META-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: META
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1772613000000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [platforms]
+  - ticker: ORCL
+    name: Oracle
+    okx_inst_id: ORCL-USDT-SWAP
+    status: investable
+    inst_family: ORCL-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: ORCL
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1773223200000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [platforms]
+  - ticker: SMCI
+    name: Super Micro
+    okx_inst_id: SMCI-USDT-SWAP
+    status: investable
+    inst_family: SMCI-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: SMCI
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.1"
+    min_sz: "0.1"
+    listing_state: live
+    list_time_ms: "1782294300000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [servers]
+  - ticker: DELL
+    name: Dell
+    okx_inst_id: DELL-USDT-SWAP
+    status: investable
+    inst_family: DELL-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: DELL
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1779959700000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [servers]
+  - ticker: SPCX
+    name: SpaceX
+    okx_inst_id: SPCX-USDT-SWAP
+    status: investable
+    inst_family: SPCX-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: SPCX
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1778144400000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [platforms]
+  - ticker: MSFT
+    name: Microsoft
+    okx_inst_id: MSFT-USDT-SWAP
+    status: investable
+    inst_family: MSFT-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: MSFT
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1772611200000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [other]
+  - ticker: AMZN
+    name: Amazon
+    okx_inst_id: AMZN-USDT-SWAP
+    status: investable
+    inst_family: AMZN-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: AMZN
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1772091000000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [other]
+  - ticker: PLTR
+    name: Palantir
+    okx_inst_id: PLTR-USDT-SWAP
+    status: investable
+    inst_family: PLTR-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: PLTR
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1772090100000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [other]
+  - ticker: ARM
+    name: Arm
+    okx_inst_id: ARM-USDT-SWAP
+    status: investable
+    inst_family: ARM-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: ARM
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1777443300000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [chips]
+  - ticker: AMAT
+    name: Applied Materials
+    okx_inst_id: AMAT-USDT-SWAP
+    status: investable
+    inst_family: AMAT-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: AMAT
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1779958800000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [semiconductor_equipment]
+  - ticker: QCOM
+    name: Qualcomm
+    okx_inst_id: QCOM-USDT-SWAP
+    status: investable
+    inst_family: QCOM-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: QCOM
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1779183000000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [chips]
+  - ticker: COHR
+    name: Coherent
+    okx_inst_id: COHR-USDT-SWAP
+    status: investable
+    inst_family: COHR-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: COHR
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1778666400000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [optical]
+  - ticker: GLW
+    name: Corning
+    okx_inst_id: GLW-USDT-SWAP
+    status: investable
+    inst_family: GLW-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: GLW
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1779094800000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [other]
+  - ticker: GEV
+    name: GE Vernova
+    okx_inst_id: GEV-USDT-SWAP
+    status: investable
+    inst_family: GEV-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: GEV
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.001"
+    min_sz: "0.001"
+    listing_state: live
+    list_time_ms: "1779354000000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [other]
+  - ticker: CRDO
+    name: Credo
+    okx_inst_id: CRDO-USDT-SWAP
+    status: investable
+    inst_family: CRDO-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: CRDO
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1781168400000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [other]
+  - ticker: ALAB
+    name: Astera Labs
+    okx_inst_id: ALAB-USDT-SWAP
+    status: investable
+    inst_family: ALAB-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: ALAB
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1781600400000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [other]
+  - ticker: VRT
+    name: Vertiv
+    okx_inst_id: VRT-USDT-SWAP
+    status: investable
+    inst_family: VRT-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: VRT
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1779960600000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [other]
+  - ticker: ASML
+    name: ASML
+    okx_inst_id: ASML-USDT-SWAP
+    status: investable
+    inst_family: ASML-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: ASML
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.1"
+    lot_sz: "0.001"
+    min_sz: "0.001"
+    listing_state: live
+    list_time_ms: "1780479900000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [semiconductor_equipment]
+  - ticker: IREN
+    name: IREN
+    okx_inst_id: IREN-USDT-SWAP
+    status: investable
+    inst_family: IREN-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: IREN
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.1"
+    min_sz: "0.1"
+    listing_state: live
+    list_time_ms: "1780910100000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [other]
+  - ticker: LRCX
+    name: Lam Research
+    okx_inst_id: LRCX-USDT-SWAP
+    status: investable
+    inst_family: LRCX-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: LRCX
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1782208800000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [semiconductor_equipment]
+  - ticker: WDC
+    name: Western Digital
+    okx_inst_id: WDC-USDT-SWAP
+    status: investable
+    inst_family: WDC-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: WDC
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1778582700000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [memory]
+  - ticker: AAOI
+    name: Applied Optoelectronics
+    okx_inst_id: AAOI-USDT-SWAP
+    status: investable
+    inst_family: AAOI-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: AAOI
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1779786000000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [optical]
+  - ticker: QQQ
+    name: QQQ
+    okx_inst_id: QQQ-USDT-SWAP
+    status: investable
+    inst_family: QQQ-USDT
+    settle_ccy: USDT
+    ct_val: "1"
+    ct_val_ccy: QQQ
+    ct_mult: "1"
+    ct_type: linear
+    tick_sz: "0.01"
+    lot_sz: "0.01"
+    min_sz: "0.01"
+    listing_state: live
+    list_time_ms: "1772613900000"
+    max_leverage: "50"
+    pending_contract_confirm: false
+    groups: [other]

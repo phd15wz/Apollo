@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "gross_cap_usdt": "50",
+  "initial_margin_cap_usdt": "25",
+  "net_loss_trigger_usdt": "15",
+  "name_margin_cap_usd": "10",
+  "risk_gate_size_fraction": "0.5",
+  "leverage": "2",
+  "td_mode": "isolated",
+  "max_set_leverage": "5",
+  "lot_step": "0.01",
+  "settle_ccy": "USDT"
+}

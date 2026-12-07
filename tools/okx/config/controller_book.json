@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "role": "temporary-controller-book",
+  "admission": false,
+  "note": "Not a live name allowlist. The candidate pool admits names. This book is only the temporary controller's four legs.",
+  "plan_id": "2026-11-19-mu-lite-cohr-qqq",
+  "legs": [
+    {
+      "inst_id": "MU-USDT-SWAP",
+      "open_side": "buy",
+      "close_side": "sell",
+      "sz": "0.01",
+      "direction": "long",
+      "open_pos_sides": [
+        "",
+        "long"
+      ],
+      "close_pos_sides": [
+        "",
+        "long"
+      ]
+    },
+    {
+      "inst_id": "LITE-USDT-SWAP",
+      "open_side": "buy",
+      "close_side": "sell",
+      "sz": "0.01",
+      "direction": "long",
+      "open_pos_sides": [
+        "",
+        "long"
+      ],
+      "close_pos_sides": [
+        "",
+        "long"
+      ]
+    },
+    {
+      "inst_id": "COHR-USDT-SWAP",
+      "open_side": "buy",
+      "close_side": "sell",
+      "sz": "0.02",
+      "direction": "long",
+      "open_pos_sides": [
+        "",
+        "long"
+      ],
+      "close_pos_sides": [
+        "",
+        "long"
+      ]
+    },
+    {
+      "inst_id": "QQQ-USDT-SWAP",
+      "open_side": "sell",
+      "close_side": "buy",
+      "sz": "0.01",
+      "direction": "short",
+      "open_pos_sides": [
+        "",
+        "short"
+      ],
+      "close_pos_sides": [
+        "",
+        "short"
+      ]
+    }
+  ]
+}

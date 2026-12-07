@@ -14,16 +14,25 @@ pytestmark = pytest.mark.usefixtures("clean_okx_env")
 NOW = 1_700_000_000_000
 
 
-def test_client_has_no_portfolio_authorization_flag() -> None:
+def test_portfolio_flag_defaults_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OKX_PILOT_PLAN", "1")
     client, _clock = _client(FakeTransport(), demo=False)
-    assert not hasattr(client, "pilot_plan")
+    assert client.pilot_plan is False
     with pytest.raises(TypeError):
-        _client(FakeTransport(), demo=False, pilot_plan=True)  # type: ignore[call-arg]
-    with pytest.raises(LiveTradingDisabled):
+        _client(FakeTransport(), demo=False, pilot_plan="yes")  # type: ignore[call-arg]
+    assert_live_place(
+        inst_id="COHR-USDT-SWAP",
+        side="buy",
+        sz="0.02",
+        td_mode="isolated",
+        ord_type="limit",
+        px="280",
+    )
+    with pytest.raises(LiveTradingDisabled, match="BTC-USDT"):
         assert_live_place(
-            inst_id="COHR-USDT-SWAP",
+            inst_id="BTC-USDT-SWAP",
             side="buy",
-            sz="0.02",
+            sz="0.01",
             td_mode="isolated",
             ord_type="limit",
             px="280",
@@ -83,6 +92,8 @@ def test_sanctioned_reads_do_not_need_trade_or_the_demo_header() -> None:
         "instId": "ABC-USDT-SWAP", "instFamily": "ABC-USDT", "uly": "ABC-USDT", "tier": "1",
         "minSz": "0", "maxSz": "100", "mmr": "0.004", "imr": "0.01", "maxLever": "50",
     }]})
-    tiers = make_client(public).position_tiers("SWAP", td_mode="isolated", inst_id="ABC-USDT-SWAP")
+    tiers = make_client(public).position_tiers("SWAP", td_mode="isolated", inst_family="ABC-USDT")
     assert tiers[0].mmr == "0.004"
     assert public.calls[0]["method"] == "GET"
+    assert public.calls[0]["params"]["instFamily"] == "ABC-USDT"
+    assert "instId" not in public.calls[0]["params"]

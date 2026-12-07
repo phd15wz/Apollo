@@ -16,10 +16,10 @@ Jessie’s risk ladder, still in force: demo, then live read-only, then Trade. T
 CLI entry points used for the run (credentials stay in the environment):
 
 ```bash
-OKX_DEMO=1 python3 -m tools.okx.private_cli balance
-OKX_DEMO=1 python3 -m tools.okx.private_cli positions
-OKX_DEMO=1 python3 -m tools.okx.private_cli --allow-orders place ...
-OKX_DEMO=1 python3 -m tools.okx.private_cli --allow-orders cancel --inst <inst> --ord-id <ord_id>
+OKX_DEMO=1 python3 -m tools.okx balance
+OKX_DEMO=1 python3 -m tools.okx positions
+OKX_DEMO=1 python3 -m tools.okx --allow-orders place ...
+OKX_DEMO=1 python3 -m tools.okx --allow-orders cancel --inst <inst> --ord-id <ord_id>
 ```
 
 A new-risk place also needs caller-supplied `--margin-usd` under the client cap. The dollar figure from this smoke is not recorded.

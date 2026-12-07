@@ -18,7 +18,7 @@ from tools.okx.guards import (
     assert_live_trade_payload,
     assert_set_leverage_payload,
 )
-from tools.okx.private_cli import main
+from tools.okx.cli import main
 from tools.okx.tests.conftest import FakeClock, FakeTransport
 from tools.okx.tests.test_private import _SECRET, _TS, _client
 
@@ -279,7 +279,7 @@ def test_cli_set_leverage_follows_demo_and_live_gates(
         def set_leverage(self, inst_id: str, lever: str, **kwargs: object) -> dict[str, str]:
             return {"inst_id": inst_id, "lever": lever, "mgn_mode": str(kwargs.get("mgn_mode"))}
 
-    monkeypatch.setattr("tools.okx.private_cli.PrivateClient", _Client)
+    monkeypatch.setattr("tools.okx.cli.PrivateClient", _Client)
     code = main(
         ["--allow-orders", "set-leverage", "--inst", "ETH-USDT-SWAP", "--lever", "1", "--mgn-mode", "isolated"]
     )

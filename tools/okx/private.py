@@ -3,21 +3,15 @@
 Public market data stays on ``PublicClient`` and never uses this module.
 Demo calls send ``x-simulated-trading: 1``. Live mode (``demo=False``) signs
 balance, positions, funding balances, and the sanctioned Read GETs, and
-omits that header. Live place
-and cancel are the BTC-USDT cash smoke, one BTC-USDT-SWAP smoke, and the
-locked mild-3.1 equity SWAP stub (MU, SKHY, LITE, TSM, QQQ; isolated;
-sz at most the stub lot), and only when ``OKX_LIVE_TRADE=1`` (or
-``live_trade=True``) is set with the order go flag. The same opt-in
-allows reduce-only closes for the remaining open lots (MU, SKHY, and
-TSM sells, and a QQQ buy-to-cover, each sz at most that open lot) and
-one LITE reduce-only sell (sz at most ``0.01``), for a future dual-flag
-place. The LITE live exit stays deferred. The client does not send those
-closes on its own and does not auto-flatten. Amend stays on demo. The
-only account write is isolated
-set-leverage (USDT-SWAP, lever 1-5,
-or 1-2 on the five stub names) under that same opt-in on live, or the
-demo go flag. Withdrawal, deposit, transfer, and every other asset route
-are refused. Writes need an explicit go flag; see ``tools.okx.guards``.
+omits that header. Live place and cancel are tradable candidate-pool names, isolated, limit
+or ioc, and only when ``OKX_LIVE_TRADE=1`` (or ``live_trade=True``) is set
+with the order go flag. Market orders stay refused on live. The client
+does not send orders on its own and does not auto-flatten. Amend stays on
+demo. The only account write is isolated set-leverage on a USDT-SWAP,
+within the configured maximum, under that same opt-in on live, or the
+demo go flag. The BTC demo smokes are not a live name allowlist.
+Withdrawal, deposit, transfer, and every other asset route are refused.
+Writes need an explicit go flag; see ``tools.okx.guards``.
 """
 
 from __future__ import annotations
@@ -36,24 +30,12 @@ import requests
 from tools.okx import endpoints
 from tools.okx.auth import OkxCredentials, access_headers, load_credentials, redact_secrets
 from tools.okx.client import HttpResponse, RateLimiter, RequestsTransport
-from tools.okx.errors import OkxError, OkxHttpError, RiskLimitError
+from tools.okx.errors import LiveTradingDisabled, OkxError, OkxHttpError, RiskLimitError
 from tools.okx.guards import (
     ACCOUNT_CONFIG_PATH,
     BILLS_PATH,
     FUNDING_BALANCE_PATH,
     LEVERAGE_INFO_PATH,
-    LIVE_SMOKE_INST_ID,
-    LIVE_SMOKE_ORD_TYPE,
-    LIVE_SMOKE_PX_MAX,
-    LIVE_SMOKE_SIDE,
-    LIVE_SMOKE_SZ,
-    LIVE_SMOKE_TD_MODE,
-    LIVE_SWAP_SMOKE_INST_ID,
-    LIVE_SWAP_SMOKE_ORD_TYPE,
-    LIVE_SWAP_SMOKE_PX_MAX,
-    LIVE_SWAP_SMOKE_SIDE,
-    LIVE_SWAP_SMOKE_SZ,
-    LIVE_SWAP_SMOKE_TD_MODE,
     LIVE_TRADE_PATHS,
     PRIVATE_RATE_LIMITS,
     SET_LEVERAGE_PATH,
@@ -70,6 +52,7 @@ from tools.okx.guards import (
     resolve_live_trade,
     resolve_risk_gate,
 )
+from tools.okx.okx_config import load_demo_smoke
 
 # OKX demo trading uses the production REST host plus the simulated-trading header.
 # There is no separate demo REST hostname.
@@ -507,6 +490,7 @@ class PrivateClient:
         read_only: bool | None = None,
         risk_gate: bool | None = None,
         live_trade: bool | None = None,
+        pilot_plan: bool = False,
         site: str = "global",
         base_url: str | None = None,
         timeout: float = 10.0,
@@ -524,6 +508,9 @@ class PrivateClient:
         self.allow_orders = resolve_allow_orders(allow_orders=allow_orders, read_only=read_only)
         self.risk_gate = resolve_risk_gate(risk_gate)
         self.live_trade = resolve_live_trade(live_trade)
+        if not isinstance(pilot_plan, bool):
+            raise TypeError("pilot_plan must be a bool; it is not read from the environment")
+        self.pilot_plan = pilot_plan
         if site not in endpoints.SITE_BASE_URLS and base_url is None:
             raise ValueError(f"unknown site {site!r}; expected one of {sorted(endpoints.SITE_BASE_URLS)}")
         self.site = site
@@ -559,7 +546,7 @@ class PrivateClient:
         return (
             f"PrivateClient(site={self.site!r}, demo={self.demo!r}, "
             f"allow_orders={self.allow_orders!r}, risk_gate={self.risk_gate!r}, "
-            f"live_trade={self.live_trade!r})"
+            f"live_trade={self.live_trade!r}, pilot_plan={self.pilot_plan!r})"
         )
 
     def balance(self, ccy: str = "") -> AccountBalance:
@@ -596,8 +583,7 @@ class PrivateClient:
 
         Demo needs the order go flag. Live needs that flag and
         ``live_trade`` / ``OKX_LIVE_TRADE=1``. ``mgn_mode`` must be
-        ``isolated``. Lever is 1 to 5, except the mild-3.1 names
-        (MU, SKHY, LITE, TSM, QQQ USDT-SWAP), which stop at 2.
+        ``isolated``. Lever is 1 to the configured maximum.
         ``pos_side`` is omitted unless it is ``long`` or ``short``
         (OKX isolated long/short mode). ``ccy`` is not sent.
         """
@@ -652,6 +638,7 @@ class PrivateClient:
                 px=px_n,
                 pos_side=pos_side_n,
                 reduce_only=reduce_only,
+                pilot_plan=self.pilot_plan,
             )
         self._check_new_margin(inst, margin_usd, reduce_only=reduce_only, open_margins=open_margins)
         payload = _clean_payload(
@@ -675,7 +662,7 @@ class PrivateClient:
         self._guards.assert_orders_enabled()
         inst = endpoints.validate_inst_id(inst_id)
         if not self.demo:
-            assert_live_smoke_cancel(inst)
+            assert_live_smoke_cancel(inst, pilot_plan=self.pilot_plan)
         ord_n = _optional_id("ord_id", ord_id)
         cl_n = _cl_ord_id(cl_ord_id)
         if not ord_n and not cl_n:
@@ -690,31 +677,30 @@ class PrivateClient:
     def smoke_place_cancel(
         self,
         *,
-        px: str = LIVE_SMOKE_PX_MAX,
+        px: str | None = None,
         margin_usd: float = 1.0,
         cl_ord_id: str = "",
     ) -> tuple[OrderAck, OrderAck]:
-        """Place the resting BTC-USDT cash limit and cancel it on this client.
+        """Place the demo BTC-USDT cash limit and cancel it on this client.
 
-        Demo and the live opt-in both use this shape. The SWAP smoke is
-        ``smoke_swap_place_cancel``. The cancel runs before the method
-        returns. A live cancel prints the order id first so a failed cancel
-        can be retried without dumping the account.
+        Live refuses. BTC is not a live name allowlist. The shape comes from
+        ``tools/okx/config/demo_smoke.json``. The cancel runs before return.
         """
+        shape = load_demo_smoke().cash
+        self._guards.assert_orders_enabled()
+        self._refuse_live_smoke()
         placed = self.place_order(
-            LIVE_SMOKE_INST_ID,
-            side=LIVE_SMOKE_SIDE,
-            sz=LIVE_SMOKE_SZ,
-            td_mode=LIVE_SMOKE_TD_MODE,
-            ord_type=LIVE_SMOKE_ORD_TYPE,
-            px=px,
+            shape.inst_id,
+            side=shape.side,
+            sz=shape.sz,
+            td_mode=shape.td_mode,
+            ord_type=shape.ord_type,
+            px=shape.px_max if px is None else px,
             margin_usd=margin_usd,
             cl_ord_id=cl_ord_id,
         )
-        if not self.demo:
-            print(f"cancelling live order {placed.ord_id}", file=sys.stderr)
         cancelled = self.cancel_order(
-            LIVE_SMOKE_INST_ID,
+            shape.inst_id,
             ord_id=placed.ord_id,
             cl_ord_id=placed.cl_ord_id,
         )
@@ -723,38 +709,44 @@ class PrivateClient:
     def smoke_swap_place_cancel(
         self,
         *,
-        px: str = LIVE_SWAP_SMOKE_PX_MAX,
+        px: str | None = None,
         margin_usd: float = 1.0,
         cl_ord_id: str = "",
     ) -> tuple[OrderAck, OrderAck]:
-        """Place one BTC-USDT-SWAP resting limit and cancel it on this client.
+        """Place the demo BTC-USDT-SWAP resting limit and cancel it.
 
-        The shape is the live minimum (``minSz`` and ``lotSz`` are both
-        ``0.01`` contracts; ``ctVal`` is ``0.01`` BTC), a limit buy,
-        ``tdMode`` ``isolated`` (the strategy default; cross is not this
-        smoke), and ``px`` at most ``40000`` so the order rests below the
-        market. ``posSide`` is omitted. Leverage and margin mode are not
-        changed; they stay as set in the OKX UI. Demo ``place_order`` can
-        still send ``cross``. The cancel runs before return.
+        Live refuses. The shape comes from ``tools/okx/config/demo_smoke.json``.
+        Demo ``place_order`` can still send other instruments. The cancel
+        runs before return.
         """
+        shape = load_demo_smoke().swap
+        self._guards.assert_orders_enabled()
+        self._refuse_live_smoke()
         placed = self.place_order(
-            LIVE_SWAP_SMOKE_INST_ID,
-            side=LIVE_SWAP_SMOKE_SIDE,
-            sz=LIVE_SWAP_SMOKE_SZ,
-            td_mode=LIVE_SWAP_SMOKE_TD_MODE,
-            ord_type=LIVE_SWAP_SMOKE_ORD_TYPE,
-            px=px,
+            shape.inst_id,
+            side=shape.side,
+            sz=shape.sz,
+            td_mode=shape.td_mode,
+            ord_type=shape.ord_type,
+            px=shape.px_max if px is None else px,
             margin_usd=margin_usd,
             cl_ord_id=cl_ord_id,
         )
-        if not self.demo:
-            print(f"cancelling live order {placed.ord_id}", file=sys.stderr)
         cancelled = self.cancel_order(
-            LIVE_SWAP_SMOKE_INST_ID,
+            shape.inst_id,
             ord_id=placed.ord_id,
             cl_ord_id=placed.cl_ord_id,
         )
         return placed, cancelled
+
+    def _refuse_live_smoke(self) -> None:
+        if self.demo:
+            return
+        self._refuse_live_write("/api/v5/trade/order")
+        raise LiveTradingDisabled(
+            "BTC-USDT demo smokes are not a live name allowlist. "
+            "Live orders use the candidate pool."
+        )
 
     def amend_order(
         self,
@@ -953,7 +945,7 @@ class PrivateClient:
         if (method_u, path_only) == ("POST", SET_LEVERAGE_PATH):
             payload = assert_set_leverage_payload(payload)
         elif not self.demo and (method_u, path_only) in LIVE_TRADE_PATHS:
-            assert_live_trade_payload(method_u, path_only, payload)
+            assert_live_trade_payload(method_u, path_only, payload, pilot_plan=self.pilot_plan)
         if method_u == "POST":
             self._guards.assert_orders_enabled()
         pairs = [(key, value) for key, value in (query or []) if value not in (None, "")]

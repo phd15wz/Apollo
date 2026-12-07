@@ -17,9 +17,9 @@ Jessie’s risk ladder, still in force: demo (2026-10-24), then live read-only (
 CLI entry points for this run (credentials stay in the environment):
 
 ```bash
-python3 -m tools.okx.private_cli balance
-python3 -m tools.okx.private_cli positions
-python3 -m tools.okx.private_cli place ...
+python3 -m tools.okx balance
+python3 -m tools.okx positions
+python3 -m tools.okx place ...
 ```
 
 The place invocation had `OKX_DEMO` unset and did not pass `--allow-orders`. No live place or cancel was attempted.

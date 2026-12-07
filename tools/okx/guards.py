@@ -13,39 +13,35 @@ Enforced in this package
   unset on the CLI (explicit ``0`` / ``false`` / ``no`` / ``off`` too).
   Amend stays on demo. Live place and cancel exist only with an explicit
   opt-in (``OKX_LIVE_TRADE=1`` or ``live_trade=True``) plus the order go
-  flag. That opens two resting smokes — BTC-USDT cash, and one
-  BTC-USDT-SWAP limit (``tdMode`` ``isolated`` only) — and the locked
-  mild-3.1 equity SWAP stub (MU, SKHY, LITE, TSM, QQQ ``USDT-SWAP``):
-  ``tdMode`` ``isolated``, the stub side, and ``sz`` at most the stub lot.
-  Reduce-only closes sit beside those opens: MU, SKHY, LITE, and TSM
-  sells, and a QQQ buy-to-cover, each ``sz`` at most that open lot.
-  The four-name rows are the emergency path. The LITE live exit stays
-  deferred. Opens stay ``reduceOnly`` off. The closes are an allowlist
-  shape for a later dual-flag place. This package does not watch or send
-  them on its own, and it does not auto-flatten.
+  flag. A live order must be a tradable candidate-pool USDT-SWAP, isolated,
+  and ``limit`` or ``ioc``. Market orders stay refused on live. Reduce-only
+  closes use the same names and the same order types. There is no separate
+  mild-3.1 list and no BTC live-name allowlist. This package does not watch
+  or send orders on its own, and it does not auto-flatten.
   ``LIVE_TRADE_ENABLED`` is a tripwire: setting it ``True`` does not enable
   live trading; the client refuses to start. The only account write is
   ``POST /api/v5/account/set-leverage``: ``mgnMode`` ``isolated``, a
-  USDT-SWAP ``instId``, and ``lever`` from 1 to 5 (1 to 2 on the five
-  mild-3.1 names), under that same opt-in. set-position-mode,
-  set-account-level, and every other account mutation stay off.
+  USDT-SWAP ``instId``, and ``lever`` from 1 to the configured maximum,
+  under that same opt-in. set-position-mode, set-account-level, and every
+  other account mutation stay off.
 * Allowlisted account, trade, and one funding read. ``GET /api/v5/asset/balances``
   is the only asset route. Withdraw, transfer, deposit, other ``/api/v5/asset``
   paths, and ``/api/v5/finance`` raise ``UnsafeEndpointError``.
 * Soft cap: incremental ``margin_usd`` plus caller-supplied ``open_margins``
-  must stay within ``NAME_MARGIN_CAP_USD`` (10) per instrument. Instruments in
-  a ``shared_cap`` group from ``config/candidate_pool.yaml`` share that same
-  dollar ceiling across the group. ``OKX_RISK_GATE=1`` or ``risk_gate=True``
-  multiplies the ceiling by one half (gate half-size). Missing ``margin_usd``
-  on a new risk order is refused.
+  must stay within the name margin cap from ``tools/okx/config/risk.json`` per
+  instrument. Instruments in a ``shared_cap`` group from
+  ``tools/okx/config/candidate_pool.yaml`` share that same dollar ceiling across
+  the group. ``OKX_RISK_GATE=1`` or ``risk_gate=True`` multiplies the ceiling
+  by the configured gate fraction. Missing ``margin_usd`` on a new risk
+  order is refused.
 
 Deferred (not enforced here)
 ----------------------------
-* Live amend, and any live order that is not a BTC smoke or the mild-3.1
-  equity SWAP stub. Read-only live balance, positions, and funding balances
-  are already allowed. The smokes and the stub are opt-in, not a general
-  live Trade path. Cross margin, leverage above 5 (above 2 on the stub
-  names), and margin-mode changes stay refused.
+* Live amend, and any live order that is not a tradable candidate-pool
+  name under the config order types and caps. Read-only live balance,
+  positions, and funding balances are already allowed. Cross margin,
+  leverage above the configured maximum, and margin-mode changes stay
+  refused.
 * Automatic margin from mark price, contract value, and leverage. Callers pass
   ``margin_usd``. Position ``margin`` is not converted or auto-fetched.
 * A persistent shared-cap ledger across processes. ``open_margins`` is an
@@ -71,98 +67,18 @@ from typing import Any, Mapping
 
 from tools.okx.endpoints import validate_inst_id
 from tools.okx.errors import LiveTradingDisabled, OrdersDisabled, RiskLimitError, UnsafeEndpointError
+from tools.okx.okx_config import default_config_dir, load_pool, load_risk, load_trading
 
 # Tripwire. Flipping this to True does not place live orders; ``resolve_demo``
 # refuses to start so a one-line edit cannot unlock live Trade. The opt-in is
 # ``OKX_LIVE_TRADE=1`` (or ``live_trade=True``), not this constant.
 LIVE_TRADE_ENABLED = False
 
-# Live place is one of two resting limits, both buys far below the market
-# (px at most 40000), then cancel in the same process.
-# Cash matches the 2026-10-24 demo smoke.
-LIVE_SMOKE_INST_ID = "BTC-USDT"
-LIVE_SMOKE_SIDE = "buy"
-LIVE_SMOKE_SZ = "0.001"
-LIVE_SMOKE_TD_MODE = "cash"
-LIVE_SMOKE_ORD_TYPE = "limit"
-LIVE_SMOKE_PX_MAX = "40000"
-
-# SWAP size is the live OKX instrument (2026-10-25): minSz "0.01", lotSz
-# "0.01", ctVal "0.01" BTC. tools/okx/tests/fixtures/instruments.json matches
-# that row. Size "1" was an outdated fixture (one contract ≈ mark × 0.01
-# USDT, about $1k at 1×) and is refused. 0.01 contracts ≈ 0.0001 BTC.
-# The strategy default and the only live SWAP smoke tdMode is isolated.
-# Demo place still accepts cross; that is not this smoke. Leverage is a
-# separate account call, isolated and at most 5: see ``SET_LEVERAGE_PATH``.
-LIVE_SWAP_SMOKE_INST_ID = "BTC-USDT-SWAP"
-LIVE_SWAP_SMOKE_SIDE = "buy"
-LIVE_SWAP_SMOKE_SZ = "0.01"
-LIVE_SWAP_SMOKE_TD_MODE = "isolated"
-LIVE_SWAP_SMOKE_ORD_TYPE = "limit"
-LIVE_SWAP_SMOKE_PX_MAX = "40000"
-_LIVE_CANCEL_INST_IDS = frozenset({LIVE_SMOKE_INST_ID, LIVE_SWAP_SMOKE_INST_ID})
-
-# Locked mild-3.1 equity SWAP stub (2026-10-28). Live place and cancel only.
-# Not a one-click book. Dual opt-in stays required. Isolated margin, the
-# stub side, and sz at most the lot. set-leverage on these names is 1-2.
-# Other account mutations, funding transfers, and withdraw stay off.
-# The open rows stay reduceOnly off. The close rows are a separate shape.
-MILD31_TD_MODE = "isolated"
-MILD31_MAX_LEVER = 2
-MILD31_LOT_STEP = Decimal("0.01")
-MILD31_ORD_TYPES = frozenset({"limit", "ioc"})
-
-
-@dataclass(frozen=True, slots=True)
-class Mild31Lot:
-    inst_id: str
-    side: str
-    max_sz: str
-
-
-MILD31_LOTS: tuple[Mild31Lot, ...] = (
-    Mild31Lot("MU-USDT-SWAP", "buy", "0.01"),
-    Mild31Lot("SKHY-USDT-SWAP", "buy", "0.03"),
-    Mild31Lot("LITE-USDT-SWAP", "buy", "0.01"),
-    Mild31Lot("TSM-USDT-SWAP", "buy", "0.02"),
-    Mild31Lot("QQQ-USDT-SWAP", "sell", "0.01"),
-)
-MILD31_STUB: dict[str, Mild31Lot] = {lot.inst_id: lot for lot in MILD31_LOTS}
-_MILD31_POS_SIDE = {"buy": "long", "sell": "short"}
-
-
-@dataclass(frozen=True, slots=True)
-class Mild31Close:
-    """One reduce-only flatten. ``side`` is the order side, not the open side.
-
-    ``pos_sides`` follows the conventions already used in this package.
-    Net mode omits ``posSide`` (empty string): the open stub and
-    set-leverage do the same, and the literal ``net`` is not on those
-    allowlists. Isolated long/short mode names the position being reduced.
-    A long closes with ``long``. A short closes with ``short``.
-    """
-
-    inst_id: str
-    side: str
-    max_sz: str
-    pos_sides: frozenset[str]
-
-
-# Remaining open stub lots, plus the LITE long. MU, SKHY, LITE, and TSM
-# opens are buys, so each close is a sell at most that lot. QQQ's open
-# is a sell, so the close is a buy-to-cover at most 0.01. The LITE live
-# exit stays deferred; this row is the allowlist shape only.
-MILD31_CLOSES: tuple[Mild31Close, ...] = (
-    Mild31Close("MU-USDT-SWAP", "sell", "0.01", frozenset({"", "long"})),
-    Mild31Close("SKHY-USDT-SWAP", "sell", "0.03", frozenset({"", "long"})),
-    Mild31Close("LITE-USDT-SWAP", "sell", "0.01", frozenset({"", "long"})),
-    Mild31Close("TSM-USDT-SWAP", "sell", "0.02", frozenset({"", "long"})),
-    Mild31Close("QQQ-USDT-SWAP", "buy", "0.01", frozenset({"", "short"})),
-)
-MILD31_CLOSE: dict[str, Mild31Close] = {row.inst_id: row for row in MILD31_CLOSES}
-
-NAME_MARGIN_CAP_USD = 10.0
-GATE_SIZE_FRACTION = 0.5
+# Demo smoke shapes live in config and are not a live name allowlist.
+# Live admission is the candidate pool. See ``assert_live_place``.
+_RISK = load_risk()
+NAME_MARGIN_CAP_USD = float(_RISK.name_margin_cap_usd)
+GATE_SIZE_FRACTION = float(_RISK.risk_gate_size_fraction)
 
 _ON = frozenset({"1", "true", "yes", "on"})
 _OFF = frozenset({"0", "false", "no", "off"})
@@ -249,11 +165,11 @@ SANCTIONED_LIVE_READS: tuple[SanctionedRead, ...] = (
 LIVE_READ_PATHS = frozenset(row.path for row in SANCTIONED_LIVE_READS)
 
 # Live POSTs a Trade key may sign, and only after the opt-in. Amend is absent.
-# set-leverage is the only account POST. Place and cancel stay the two smokes
-# plus the mild-3.1 equity SWAP stub.
+# set-leverage is the only account POST. Place and cancel are candidate-pool
+# limit and IOC orders.
 SET_LEVERAGE_PATH = "/api/v5/account/set-leverage"
-# Book max. OKX accepts higher leverage; this package does not.
-MAX_SET_LEVERAGE = 5
+# Book max from config. OKX accepts higher leverage; this package does not.
+MAX_SET_LEVERAGE = _RISK.max_set_leverage
 LIVE_TRADE_PATHS = frozenset(
     {
         ("POST", "/api/v5/trade/order"),
@@ -348,11 +264,8 @@ def require_cli_demo() -> None:
     if raw not in _ON:
         raise LiveTradingDisabled(
             "CLI place, cancel, order lookup, and set-leverage require OKX_DEMO=1. "
-            "The live smokes, the mild-3.1 equity SWAP stub, and live "
-            "set-leverage need OKX_LIVE_TRADE=1 and --allow-orders "
-            "(cash: smoke; SWAP: smoke-swap; stub opens: place/cancel on "
-            "MU, SKHY, LITE, TSM, QQQ USDT-SWAP; closes are reduce-only "
-            "MU/SKHY/LITE/TSM sells and a QQQ buy-to-cover, sz at most the open lot). "
+            "Live candidate-pool limit or ioc orders, and live set-leverage, "
+            "need OKX_LIVE_TRADE=1 and --allow-orders. "
             "Live Trade is not enabled."
         )
     resolve_demo(True)
@@ -362,13 +275,12 @@ def resolve_demo(demo: bool | None) -> bool:
     """Return whether signed calls use demo trading.
 
     ``True`` sends ``x-simulated-trading: 1``. ``False`` is a live key
-    (balance, positions, and funding balances, plus the opt-in smokes and
-    the mild-3.1 stub). The library default (``demo=None`` and ``OKX_DEMO``
+    (balance, positions, and funding balances, plus opt-in candidate-pool
+    orders). The library default (``demo=None`` and ``OKX_DEMO``
     unset) stays demo. Explicit off values (``0``, ``false``, ``no``,
     ``off``) select live. ``LIVE_TRADE_ENABLED`` is not an unlock: if it
     is set, startup fails. ``OKX_LIVE_TRADE`` does not change this function;
-    it only opens the smoke and mild-3.1 place and cancel paths and
-    isolated set-leverage.
+    it only opens candidate-pool place and cancel and isolated set-leverage.
     """
     _refuse_live_trade_tripwire()
     env = _demo_env()
@@ -412,12 +324,9 @@ def assert_live_read_only(demo: bool, method: str, path: str, *, live_trade: boo
         "GETs (pending orders, one order, recent order history, account config, "
         "fee tier, leverage, and 7-day bills). It does not turn on Trade to read. "
         "Place, amend, and cancel stay on demo (OKX_DEMO=1) unless "
-        "OKX_LIVE_TRADE=1 opens place and cancel for the BTC-USDT cash smoke, "
-        "the BTC-USDT-SWAP smoke, or the mild-3.1 equity SWAP stub "
-        "(MU, SKHY, LITE, TSM, QQQ; isolated; sz at most the stub lot; "
-        "closes are reduce-only MU/SKHY/LITE/TSM sells and a QQQ buy-to-cover, "
-        "sz at most the open lot), "
-        "and isolated set-leverage at lever 1-5 (1-2 on those five names). "
+        "OKX_LIVE_TRADE=1 opens place and cancel for a tradable candidate-pool "
+        "name (isolated limit or ioc; market orders stay refused) "
+        f"and isolated set-leverage at lever 1-{MAX_SET_LEVERAGE}. "
         "Live Trade is not enabled."
     )
 
@@ -450,147 +359,21 @@ def _smoke_decimal(value: str, label: str) -> Decimal:
     return number
 
 
-def _live_place_message() -> str:
+def _live_order_message() -> str:
+    trading = load_trading()
+    kinds = ", ".join(sorted(trading.live_order_types))
     return (
-        "Live place is a resting limit buy far from the market, cancelled in the same "
-        "client session. "
-        f"Cash: {LIVE_SMOKE_INST_ID} size {LIVE_SMOKE_SZ} tdMode {LIVE_SMOKE_TD_MODE} "
-        f"px <= {LIVE_SMOKE_PX_MAX}. "
-        f"SWAP: {LIVE_SWAP_SMOKE_INST_ID} size {LIVE_SWAP_SMOKE_SZ} "
-        f"tdMode {LIVE_SWAP_SMOKE_TD_MODE} px <= {LIVE_SWAP_SMOKE_PX_MAX}. "
-        "posSide stays empty. reduceOnly stays off."
+        "Live orders are tradable candidate-pool USDT-SWAP names only, "
+        f"tdMode {_RISK.td_mode}, order type {kinds}. "
+        "Market orders are refused. BTC-USDT is not in the candidate pool. "
+        "Size must be at least the official minimum and a multiple of the official lot. "
+        "A name that is not live on the venue is refused."
     )
 
 
-def _assert_smoke_size_px(sz: str, px: str, *, size_text: str, px_max: str) -> None:
-    size = _smoke_decimal(sz, "sz")
-    price = _smoke_decimal(px, "px")
-    if size != Decimal(size_text) or price > Decimal(px_max):
-        raise LiveTradingDisabled(_live_place_message())
-
-
-def assert_live_smoke_place(
-    *,
-    inst_id: str,
-    side: str,
-    sz: str,
-    td_mode: str,
-    ord_type: str,
-    px: str,
-    pos_side: str = "",
-    reduce_only: bool = False,
-) -> None:
-    """Refuse any live place that is not the cash or SWAP resting limit."""
-    if (
-        inst_id == LIVE_SMOKE_INST_ID
-        and side == LIVE_SMOKE_SIDE
-        and td_mode == LIVE_SMOKE_TD_MODE
-        and ord_type == LIVE_SMOKE_ORD_TYPE
-        and pos_side == ""
-        and not reduce_only
-    ):
-        _assert_smoke_size_px(sz, px, size_text=LIVE_SMOKE_SZ, px_max=LIVE_SMOKE_PX_MAX)
-        return
-    if (
-        inst_id == LIVE_SWAP_SMOKE_INST_ID
-        and side == LIVE_SWAP_SMOKE_SIDE
-        and td_mode == LIVE_SWAP_SMOKE_TD_MODE
-        and ord_type == LIVE_SWAP_SMOKE_ORD_TYPE
-        and pos_side == ""
-        and not reduce_only
-    ):
-        _assert_smoke_size_px(sz, px, size_text=LIVE_SWAP_SMOKE_SZ, px_max=LIVE_SWAP_SMOKE_PX_MAX)
-        return
-    raise LiveTradingDisabled(_live_place_message())
-
-
-def _mild31_place_message() -> str:
-    caps = ", ".join(f"{lot.inst_id} {lot.side} sz<={lot.max_sz}" for lot in MILD31_LOTS)
-    return (
-        "Live mild-3.1 place is an isolated equity SWAP (limit or ioc), "
-        "the locked side, reduceOnly off, and sz at most the stub lot "
-        f"(step {MILD31_LOT_STEP}). "
-        f"Caps: {caps}. "
-        f"set-leverage on these names is isolated and at most {MILD31_MAX_LEVER}. "
-        "Other instruments stay on the BTC smokes."
-    )
-
-
-def assert_mild31_place(
-    *,
-    inst_id: str,
-    side: str,
-    sz: str,
-    td_mode: str,
-    ord_type: str,
-    px: str,
-    pos_side: str = "",
-    reduce_only: bool = False,
-) -> None:
-    """Refuse a live open outside the locked mild-3.1 equity SWAP stub.
-
-    Reduce-only closes are not opens. They stay refused here. The close
-    shape is ``assert_mild31_close``.
-    """
-    lot = MILD31_STUB.get(inst_id)
-    expected_pos = _MILD31_POS_SIDE.get(side, "")
-    if (
-        lot is None
-        or side != lot.side
-        or td_mode != MILD31_TD_MODE
-        or ord_type not in MILD31_ORD_TYPES
-        or reduce_only
-        or pos_side not in ("", expected_pos)
-    ):
-        raise LiveTradingDisabled(_mild31_place_message())
-    size = _smoke_decimal(sz, "sz")
-    _smoke_decimal(px, "px")
-    cap = Decimal(lot.max_sz)
-    if size > cap or (size % MILD31_LOT_STEP) != 0:
-        raise LiveTradingDisabled(_mild31_place_message())
-
-
-def _mild31_close_message() -> str:
-    caps = ", ".join(
-        f"{row.inst_id} {row.side} reduceOnly sz<={row.max_sz}" for row in MILD31_CLOSES
-    )
-    return (
-        "Live mild-3.1 close is reduce-only, isolated, limit or ioc, "
-        "with sz a multiple of the stub step and at most the close cap. "
-        f"Caps: {caps}. "
-        "posSide is empty (net mode omits it), long on MU, SKHY, LITE, and TSM, "
-        "or short on the QQQ buy-to-cover. "
-        "Opens stay reduceOnly off. Wrong sides, other names, and larger sizes stay refused."
-    )
-
-
-def assert_mild31_close(
-    *,
-    inst_id: str,
-    side: str,
-    sz: str,
-    td_mode: str,
-    ord_type: str,
-    px: str,
-    pos_side: str = "",
-    reduce_only: bool = False,
-) -> None:
-    """Refuse a live place outside the locked mild-3.1 reduce-only close list."""
-    row = MILD31_CLOSE.get(inst_id)
-    if (
-        row is None
-        or side != row.side
-        or td_mode != MILD31_TD_MODE
-        or ord_type not in MILD31_ORD_TYPES
-        or reduce_only is not True
-        or pos_side not in row.pos_sides
-    ):
-        raise LiveTradingDisabled(_mild31_close_message())
-    size = _smoke_decimal(sz, "sz")
-    _smoke_decimal(px, "px")
-    cap = Decimal(row.max_sz)
-    if size > cap or (size % MILD31_LOT_STEP) != 0:
-        raise LiveTradingDisabled(_mild31_close_message())
+def assert_live_smoke_place(**_kwargs: object) -> None:
+    """BTC smokes are not a live name allowlist."""
+    raise LiveTradingDisabled(_live_order_message())
 
 
 def assert_live_place(
@@ -603,45 +386,39 @@ def assert_live_place(
     px: str,
     pos_side: str = "",
     reduce_only: bool = False,
+    pilot_plan: bool = False,
 ) -> None:
-    """Refuse a live place outside the BTC smokes, the stub opens, or the close list."""
-    if inst_id in (LIVE_SMOKE_INST_ID, LIVE_SWAP_SMOKE_INST_ID):
-        assert_live_smoke_place(
-            inst_id=inst_id,
-            side=side,
-            sz=sz,
-            td_mode=td_mode,
-            ord_type=ord_type,
-            px=px,
-            pos_side=pos_side,
-            reduce_only=reduce_only,
-        )
-        return
-    if inst_id in MILD31_STUB:
-        checker = assert_mild31_close if reduce_only else assert_mild31_place
-        checker(
-            inst_id=inst_id,
-            side=side,
-            sz=sz,
-            td_mode=td_mode,
-            ord_type=ord_type,
-            px=px,
-            pos_side=pos_side,
-            reduce_only=reduce_only,
-        )
-        return
-    raise LiveTradingDisabled(
-        _live_place_message() + " " + _mild31_place_message() + " " + _mild31_close_message()
-    )
+    """Admit a live order from the candidate pool and the config order rules.
+
+    ``pilot_plan`` does not add a name. Market orders are refused.
+    """
+    del side, pilot_plan
+    row = load_pool().by_inst_id.get(inst_id)
+    trading = load_trading()
+    if row is None or not row.tradable or row.settle_ccy != _RISK.settle_ccy:
+        raise LiveTradingDisabled(_live_order_message())
+    if td_mode != _RISK.td_mode or ord_type not in trading.live_order_types or ord_type == "market":
+        raise LiveTradingDisabled(_live_order_message())
+    if trading.market_orders_live is not False:
+        raise LiveTradingDisabled(_live_order_message())
+    if pos_side not in {"", "long", "short"} or reduce_only not in (True, False):
+        raise LiveTradingDisabled(_live_order_message())
+    size = _smoke_decimal(sz, "sz")
+    _smoke_decimal(px, "px")
+    lot = Decimal(row.lot_sz)
+    minimum = Decimal(row.min_sz)
+    if lot <= 0 or minimum <= 0 or size < minimum or (size % lot) != 0:
+        raise LiveTradingDisabled(_live_order_message())
 
 
-def assert_live_smoke_cancel(inst_id: str) -> None:
-    if inst_id in _LIVE_CANCEL_INST_IDS or inst_id in MILD31_STUB:
-        return
-    raise LiveTradingDisabled(
-        "Live cancel is only for the BTC-USDT cash smoke, the BTC-USDT-SWAP smoke, "
-        "or the mild-3.1 equity SWAP stub (MU, SKHY, LITE, TSM, QQQ USDT-SWAP)."
-    )
+def assert_live_smoke_cancel(inst_id: str, *, pilot_plan: bool = False) -> None:
+    """Cancel is allowed for a pool instrument, including one that is not tradable."""
+    del pilot_plan
+    if inst_id not in load_pool().by_inst_id:
+        raise LiveTradingDisabled(
+            "Live cancel is only for a candidate-pool instrument. "
+            "BTC-USDT is not a live cancel allowlist."
+        )
 
 
 def _set_leverage_text(value: object, *, max_lever: int = MAX_SET_LEVERAGE) -> str:
@@ -649,7 +426,7 @@ def _set_leverage_text(value: object, *, max_lever: int = MAX_SET_LEVERAGE) -> s
 
     Accepts a positive integer or a digit string. Floats, booleans, signs,
     decimals, and leading zeros are refused. The book max is
-    ``MAX_SET_LEVERAGE``. Mild-3.1 names pass ``MILD31_MAX_LEVER``.
+    ``MAX_SET_LEVERAGE`` from config.
     """
     if isinstance(value, bool) or not isinstance(value, (int, str)):
         raise ValueError(f"lever must be a positive integer from 1 to {max_lever}")
@@ -687,7 +464,7 @@ def assert_set_leverage_payload(payload: Mapping[str, Any] | None) -> dict[str, 
     inst_id = validate_inst_id(str(raw["instId"]))
     if not inst_id.endswith("-USDT-SWAP"):
         raise ValueError(f"instId must be a USDT-SWAP id, got {inst_id!r}")
-    max_lever = MILD31_MAX_LEVER if inst_id in MILD31_STUB else MAX_SET_LEVERAGE
+    max_lever = MAX_SET_LEVERAGE
     body = {
         "instId": inst_id,
         "lever": _set_leverage_text(raw["lever"], max_lever=max_lever),
@@ -711,7 +488,7 @@ def _payload_reduce_only(body: Mapping[str, Any]) -> bool:
         return False
     if body["reduceOnly"] is not True:
         raise LiveTradingDisabled(
-            "Live reduceOnly must be boolean true, and only on a mild-3.1 reduce-only close."
+            "Live reduceOnly must be boolean true."
         )
     return True
 
@@ -720,6 +497,8 @@ def assert_live_trade_payload(
     method: str,
     path: str,
     payload: Mapping[str, Any] | None,
+    *,
+    pilot_plan: bool = False,
 ) -> None:
     """Refuse a live place, cancel, or set-leverage body outside its lock."""
     method_u = method.upper()
@@ -731,7 +510,7 @@ def assert_live_trade_payload(
         extra = set(body) - _LIVE_PLACE_KEYS
         if extra or "px" not in body:
             raise LiveTradingDisabled(
-                "Live place payload is outside the cash smoke, SWAP smoke, or mild-3.1 stub."
+                "Live place payload is outside the candidate-pool limit or ioc shape."
             )
         assert_live_place(
             inst_id=str(body.get("instId") or ""),
@@ -742,15 +521,16 @@ def assert_live_trade_payload(
             px=str(body.get("px") or ""),
             pos_side=str(body.get("posSide") or ""),
             reduce_only=_payload_reduce_only(body),
+            pilot_plan=pilot_plan,
         )
         return
     if (method_u, path) == ("POST", "/api/v5/trade/cancel-order"):
         extra = set(body) - _LIVE_CANCEL_KEYS
         if extra or not (body.get("ordId") or body.get("clOrdId")):
             raise LiveTradingDisabled(
-                "Live cancel payload is outside the cash smoke, SWAP smoke, or mild-3.1 stub."
+                "Live cancel payload is outside the candidate-pool cancel shape."
             )
-        assert_live_smoke_cancel(str(body.get("instId") or ""))
+        assert_live_smoke_cancel(str(body.get("instId") or ""), pilot_plan=pilot_plan)
         return
     raise LiveTradingDisabled(f"Live Trade is not enabled for {method_u} {path}.")
 
@@ -810,7 +590,7 @@ class CapGroup:
 
 @dataclass(frozen=True, slots=True)
 class CapBook:
-    """Shared-cap groups derived from ``config/candidate_pool.yaml``."""
+    """Shared-cap groups derived from ``tools/okx/config/candidate_pool.yaml``."""
 
     groups: tuple[CapGroup, ...]
     inst_groups: dict[str, tuple[str, ...]]
@@ -822,108 +602,28 @@ class CapBook:
 
 
 def default_pool_path() -> Path:
-    return Path(__file__).resolve().parents[2] / "config" / "candidate_pool.yaml"
+    return default_config_dir() / "candidate_pool.yaml"
 
 
 def load_cap_book(path: Path | None = None) -> CapBook:
-    """Parse candidate-pool groups without a YAML dependency."""
-    pool = path or default_pool_path()
-    text = pool.read_text(encoding="utf-8")
-    return parse_candidate_pool(text)
-
-
-def parse_candidate_pool(text: str) -> CapBook:
-    groups_raw: dict[str, dict[str, object]] = {}
-    instruments: list[dict[str, object]] = []
-    section: str | None = None
-    current_group: str | None = None
-    current_inst: dict[str, object] | None = None
-
-    for raw in text.splitlines():
-        if not raw.strip() or raw.strip().startswith("#"):
-            continue
-        indent = len(raw) - len(raw.lstrip(" "))
-        content = raw.strip()
-        if indent == 0 and content.endswith(":"):
-            section = content[:-1]
-            current_group = None
-            if current_inst is not None:
-                instruments.append(current_inst)
-                current_inst = None
-            continue
-        if section == "groups":
-            if indent == 2 and content.endswith(":"):
-                current_group = content[:-1]
-                groups_raw[current_group] = {"shared_cap": False, "tickers": []}
-                continue
-            if current_group is None or indent < 4 or ":" not in content:
-                continue
-            key, value = content.split(":", 1)
-            key = key.strip()
-            value = value.strip()
-            if key == "shared_cap":
-                groups_raw[current_group]["shared_cap"] = value.lower() == "true"
-            elif key == "tickers":
-                groups_raw[current_group]["tickers"] = _bracket_list(value)
-        elif section == "instruments":
-            if content.startswith("- ticker:"):
-                if current_inst is not None:
-                    instruments.append(current_inst)
-                current_inst = {
-                    "ticker": content.split(":", 1)[1].strip(),
-                    "okx_inst_id": "",
-                    "groups": [],
-                }
-                continue
-            if current_inst is None or ":" not in content:
-                continue
-            key, value = content.split(":", 1)
-            key = key.strip()
-            value = value.strip()
-            if key == "okx_inst_id":
-                current_inst["okx_inst_id"] = value
-            elif key == "groups":
-                current_inst["groups"] = _bracket_list(value)
-
-    if current_inst is not None:
-        instruments.append(current_inst)
-
-    ticker_to_inst: dict[str, str] = {}
-    inst_groups: dict[str, tuple[str, ...]] = {}
-    for row in instruments:
-        ticker = str(row.get("ticker") or "")
-        inst_id = str(row.get("okx_inst_id") or "")
-        names = tuple(str(name) for name in row.get("groups") or [])
-        if not inst_id:
-            continue
-        if ticker:
-            ticker_to_inst[ticker] = inst_id
-        inst_groups[inst_id] = names
+    """Build shared-cap groups from the one candidate-pool loader."""
+    folder = None if path is None else path if path.is_dir() else path.parent
+    pool = load_pool(folder)
+    ticker_to_inst = {row.ticker: row.okx_inst_id for row in pool.instruments}
+    inst_groups = {row.okx_inst_id: row.groups for row in pool.instruments}
+    known = {group.name for group in pool.groups}
+    for inst_id, names in inst_groups.items():
         for name in names:
-            if name not in groups_raw:
+            if name not in known:
                 raise ValueError(f"candidate pool instrument {inst_id} references unknown group {name}")
-
     cap_groups: list[CapGroup] = []
-    for name, spec in groups_raw.items():
-        inst_ids: set[str] = set()
-        for ticker in spec.get("tickers") or []:
-            inst_id = ticker_to_inst.get(str(ticker))
-            if inst_id:
-                inst_ids.add(inst_id)
+    for group in pool.groups:
+        inst_ids = {ticker_to_inst[ticker] for ticker in group.tickers if ticker in ticker_to_inst}
         for inst_id, names in inst_groups.items():
-            if name in names:
+            if group.name in names:
                 inst_ids.add(inst_id)
-        cap_groups.append(
-            CapGroup(name=name, shared_cap=bool(spec.get("shared_cap")), inst_ids=frozenset(inst_ids))
-        )
+        cap_groups.append(CapGroup(name=group.name, shared_cap=group.shared_cap, inst_ids=frozenset(inst_ids)))
     return CapBook(groups=tuple(cap_groups), inst_groups=inst_groups)
-
-
-def _bracket_list(value: str) -> list[str]:
-    inner = value.strip()
-    if inner.startswith("[") and inner.endswith("]"):
-        inner = inner[1:-1]
-    return [part.strip() for part in inner.split(",") if part.strip()]
 
 
 def _finite_margin(value: object, label: str) -> float:

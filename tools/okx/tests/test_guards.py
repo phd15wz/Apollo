@@ -14,6 +14,7 @@ from tools.okx.guards import (
     assert_order_margin,
     assert_private_request,
     load_cap_book,
+    assert_live_place,
     assert_live_read_only,
     assert_live_smoke_cancel,
     assert_live_smoke_place,
@@ -128,40 +129,26 @@ def test_live_trade_opt_in_is_place_and_cancel_only(monkeypatch: pytest.MonkeyPa
     with pytest.raises(LiveTradingDisabled, match="Live Trade"):
         assert_live_read_only(False, "POST", "/api/v5/account/set-position-mode", live_trade=True)
 
-    assert_live_smoke_place(
-        inst_id="BTC-USDT",
-        side="buy",
-        sz="0.001",
-        td_mode="cash",
-        ord_type="limit",
-        px="40000",
-    )
-    assert_live_smoke_place(
-        inst_id="BTC-USDT",
-        side="buy",
-        sz="0.0010",
-        td_mode="cash",
-        ord_type="limit",
-        px="10000",
-    )
-    assert_live_smoke_cancel("BTC-USDT")
-    assert_live_smoke_place(
-        inst_id="BTC-USDT-SWAP",
+    with pytest.raises(LiveTradingDisabled, match="BTC-USDT"):
+        assert_live_smoke_place(
+            inst_id="BTC-USDT",
+            side="buy",
+            sz="0.001",
+            td_mode="cash",
+            ord_type="limit",
+            px="40000",
+        )
+    with pytest.raises(LiveTradingDisabled, match="BTC-USDT"):
+        assert_live_smoke_cancel("BTC-USDT")
+    assert_live_place(
+        inst_id="MU-USDT-SWAP",
         side="buy",
         sz="0.01",
         td_mode="isolated",
-        ord_type="limit",
-        px="40000",
+        ord_type="ioc",
+        px="100",
     )
-    assert_live_smoke_place(
-        inst_id="BTC-USDT-SWAP",
-        side="buy",
-        sz="0.010",
-        td_mode="isolated",
-        ord_type="limit",
-        px="10000",
-    )
-    assert_live_smoke_cancel("BTC-USDT-SWAP")
+    assert_live_smoke_cancel("MU-USDT-SWAP")
     for kwargs in (
         {"inst_id": "BTC-USDT-SWAP", "td_mode": "cross", "ord_type": "limit", "sz": "0.01", "px": "40000", "side": "buy"},
         {"inst_id": "BTC-USDT-SWAP", "td_mode": "cross", "ord_type": "market", "sz": "0.01", "px": "1", "side": "buy"},
@@ -188,7 +175,7 @@ def test_live_trade_opt_in_is_place_and_cancel_only(monkeypatch: pytest.MonkeyPa
             px="40000",
             reduce_only=True,
         )
-    with pytest.raises(LiveTradingDisabled, match="posSide"):
+    with pytest.raises(LiveTradingDisabled, match="BTC-USDT"):
         assert_live_smoke_place(
             inst_id="BTC-USDT-SWAP",
             side="buy",
@@ -210,15 +197,15 @@ def test_live_trade_opt_in_is_place_and_cancel_only(monkeypatch: pytest.MonkeyPa
         "POST",
         "/api/v5/trade/order",
         {
-            "instId": "BTC-USDT-SWAP",
+            "instId": "MU-USDT-SWAP",
             "tdMode": "isolated",
             "side": "buy",
             "ordType": "limit",
             "sz": "0.01",
-            "px": "40000",
+            "px": "100",
         },
     )
-    with pytest.raises(LiveTradingDisabled, match="0.01"):
+    with pytest.raises(LiveTradingDisabled, match="BTC-USDT"):
         assert_live_trade_payload(
             "POST",
             "/api/v5/trade/order",
@@ -234,7 +221,7 @@ def test_live_trade_opt_in_is_place_and_cancel_only(monkeypatch: pytest.MonkeyPa
     assert_live_trade_payload(
         "POST",
         "/api/v5/trade/cancel-order",
-        {"instId": "BTC-USDT-SWAP", "ordId": "1"},
+        {"instId": "MU-USDT-SWAP", "ordId": "1"},
     )
     with pytest.raises(LiveTradingDisabled):
         assert_live_trade_payload("POST", "/api/v5/trade/amend-order", {"instId": "BTC-USDT"})

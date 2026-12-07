@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "max_input_age_ms": 120000,
+  "intended_check_interval_ms": 900000,
+  "pnl_watch_period_seconds": 900,
+  "pnl_watch_starts_process": false,
+  "client_order_prefix": "APLOD",
+  "on_demand_plan_id": "on-demand-usdt-swap",
+  "controller_plan_id": "2026-11-19-mu-lite-cohr-qqq",
+  "live_confirm_token": "send-live",
+  "futures_acct_lv": "2",
+  "pos_modes": [
+    "net_mode",
+    "long_short_mode"
+  ]
+}
