@@ -268,16 +268,16 @@
               <th>Symbol</th>
               <th>Side</th>
               <th class="num">Shares</th>
-              <th class="num">Mark</th>
+              <th class="num">Mark Price</th>
               <th class="num">Notional</th>
               <th class="num">Unrealized PnL</th>
               <th class="num">Margin</th>
               <th class="num">Leverage</th>
-              <th>Mode</th>
-              <th class="num">Liq</th>
-              <th class="num">Avg</th>
-              <th class="num">IMR</th>
-              <th class="num">MMR</th>
+              <th>Margin Mode</th>
+              <th class="num">Liquidation</th>
+              <th class="num">Average</th>
+              <th class="num">IM Ratio</th>
+              <th class="num">MM Ratio</th>
             </tr>
           </thead>
           <tbody id="holdings"></tbody>
@@ -292,16 +292,16 @@
         <table id="pool-table" class="hide-price hide-chase">
           <thead>
             <tr>
-              <th>symbol</th>
-              <th>name</th>
-              <th class="num">current_price</th>
-              <th class="num">current_shares</th>
-              <th class="num">current_notional</th>
-              <th class="num">unrealized_pnl</th>
-              <th>target_shares</th>
-              <th>order_type</th>
-              <th class="col-price">order_price</th>
-              <th class="col-chase">chase_time</th>
+              <th>Symbol</th>
+              <th>Name</th>
+              <th class="num">Current Price</th>
+              <th class="num">Current Shares</th>
+              <th class="num">Current Notional</th>
+              <th class="num">Unrealized PnL</th>
+              <th>Target Shares</th>
+              <th>Order Type</th>
+              <th class="col-price">Order Price</th>
+              <th class="col-chase">Chase Time</th>
             </tr>
           </thead>
           <tbody id="pool"></tbody>
@@ -328,7 +328,7 @@
               <th class="num">Size</th>
               <th class="num">Limit</th>
               <th>Type</th>
-              <th>Reduce only</th>
+              <th>Reduce Only</th>
               <th class="num">Delta</th>
             </tr>
           </thead>
@@ -339,7 +339,7 @@
         <p class="note" id="live-hint"></p>
         <label>Live confirm <input id="confirm-token" autocomplete="off" spellcheck="false"></label>
         <div class="actions">
-          <button type="button" id="send-live">Send live orders</button>
+          <button type="button" id="send-live">Send Live Orders</button>
         </div>
       </div>
     </section>
@@ -431,7 +431,8 @@
       document.getElementById("cap-margin").textContent = money2(caps.initial_margin_usdt, ccy);
       document.getElementById("cap-loss").textContent = money2(caps.net_loss_trigger_usdt, ccy);
       document.getElementById("cap-name").textContent = money2(caps.name_margin_usd, ccy);
-      const mode = caps.td_mode ? caps.td_mode + " " : "";
+      const rawMode = caps.td_mode ? String(caps.td_mode) : "";
+      const mode = rawMode ? rawMode.charAt(0).toUpperCase() + rawMode.slice(1) + " " : "";
       document.getElementById("cap-leverage").textContent = caps.leverage ? mode + caps.leverage + "x" : "—";
       const notional = document.getElementById("now-notional");
       const margin = document.getElementById("now-margin");
