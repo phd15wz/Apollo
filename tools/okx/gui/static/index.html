@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OKX Basket Dashboard</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1c1917;
+      --muted: #57534e;
+      --line: #d6d3d1;
+      --paper: #fafaf9;
+      --card: #ffffff;
+      --warn: #fff7ed;
+      --warn-ink: #9a3412;
+      --over: #fef2f2;
+      --over-ink: #991b1b;
+      --ok: #f0fdf4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 0.95rem/1.45 "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    header, main { padding: 1rem 1.25rem; }
+    header { border-bottom: 1px solid var(--line); background: var(--card); }
+    h1 { margin: 0 0 0.35rem; font-size: 1.35rem; }
+    h2 { margin: 0 0 0.6rem; font-size: 1.05rem; }
+    .status { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .pill {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0.15rem 0.65rem;
+      background: var(--card);
+      font-size: 0.85rem;
+    }
+    .pill.dry { background: var(--warn); color: var(--warn-ink); font-weight: 650; }
+    .banner {
+      margin-top: 0.75rem;
+      padding: 0.55rem 0.75rem;
+      background: var(--warn);
+      color: var(--warn-ink);
+      border-radius: 0.4rem;
+    }
+    .error { background: var(--over); color: var(--over-ink); }
+    #cap-monitor {
+      margin: 1rem 0;
+      padding: 0.9rem 1rem;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 0.5rem;
+    }
+    .monitor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    dl { display: grid; grid-template-columns: 11rem 1fr; gap: 0.25rem 0.75rem; margin: 0; }
+    dt { color: var(--muted); }
+    dd { margin: 0; font-variant-numeric: tabular-nums; }
+    dd.over { color: var(--over-ink); font-weight: 650; }
+    .note { color: var(--muted); font-size: 0.85rem; margin: 0.6rem 0 0; }
+    .table-wrap {
+      max-height: 28rem;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 0.5rem;
+      background: var(--card);
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 0.4rem 0.55rem; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th { position: sticky; top: 0; background: #f5f5f4; font-weight: 650; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    input[data-target], input[data-price], input[data-chase], select[data-order-type] {
+      width: 7.5rem;
+      font: inherit;
+      padding: 0.2rem 0.35rem;
+      border: 1px solid var(--line);
+      border-radius: 0.3rem;
+    }
+    select[data-order-type] { width: 5.5rem; }
+    table.hide-price .col-price, table.hide-chase .col-chase { display: none; }
+    .actions { display: flex; gap: 0.6rem; margin: 0.8rem 0; }
+    button {
+      font: inherit;
+      padding: 0.4rem 0.8rem;
+      border-radius: 0.4rem;
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: white;
+      cursor: pointer;
+    }
+    button.secondary { background: var(--card); color: var(--ink); }
+    #preview {
+      margin-top: 1rem;
+      padding: 0.9rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: 0.5rem;
+      background: var(--card);
+    }
+    #preview[hidden] { display: none; }
+    ul { margin: 0.4rem 0; padding-left: 1.2rem; }
+    @media (max-width: 52rem) {
+      .monitor-grid { grid-template-columns: 1fr; }
+      dl { grid-template-columns: 9rem 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>OKX Basket Dashboard</h1>
+    <div class="status">
+      <span class="pill dry" id="mode-pill">Dry-run</span>
+      <span class="pill" id="conn-pill">Account unread</span>
+      <span class="pill" id="price-pill">Last price unread</span>
+    </div>
+    <div class="banner" id="banner">Place Orders previews the batch and does not send.</div>
+    <div class="banner error" id="error" hidden></div>
+  </header>
+  <main>
+    <section id="cap-monitor" aria-label="Cap monitor">
+      <h2>Cap monitor</h2>
+      <div class="monitor-grid">
+        <div>
+          <h3>Limits</h3>
+          <dl>
+            <dt>Gross</dt><dd id="cap-gross">—</dd>
+            <dt>Initial margin</dt><dd id="cap-margin">—</dd>
+            <dt>Net-loss trigger</dt><dd id="cap-loss">—</dd>
+            <dt>Name margin</dt><dd id="cap-name">—</dd>
+            <dt>Leverage</dt><dd id="cap-leverage">—</dd>
+          </dl>
+        </div>
+        <div>
+          <h3>Current</h3>
+          <dl>
+            <dt>Total notional</dt><dd id="now-notional">—</dd>
+            <dt>Total margin</dt><dd id="now-margin">—</dd>
+            <dt>PnL</dt><dd id="now-pnl">—</dd>
+          </dl>
+        </div>
+      </div>
+      <p class="note">Limits come from the OKX config. Current notional and margin use official marks at the configured leverage. PnL is the account unrealized total. Last price does not move this block.</p>
+    </section>
+
+    <section>
+      <h2>Cash</h2>
+      <p id="cash">Waiting for the account read.</p>
+    </section>
+
+    <section>
+      <h2>Holdings</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Symbol</th>
+              <th>Side</th>
+              <th class="num">Shares</th>
+              <th class="num">Mark</th>
+              <th class="num">Notional</th>
+              <th class="num">Unrealized PnL</th>
+              <th class="num">Margin</th>
+              <th class="num">Leverage</th>
+              <th>Mode</th>
+              <th class="num">Liq</th>
+              <th class="num">Avg</th>
+              <th class="num">IMR</th>
+              <th class="num">MMR</th>
+            </tr>
+          </thead>
+          <tbody id="holdings"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Candidate pool</h2>
+      <p class="note">Blank target shares means unchanged. 0 flattens that name. IOC is the default. LMT needs an order price. CHS uses the configured chase time when that field is blank.</p>
+      <div class="table-wrap" id="pool-wrap">
+        <table id="pool-table" class="hide-price hide-chase">
+          <thead>
+            <tr>
+              <th>symbol</th>
+              <th>name</th>
+              <th class="num">current_price</th>
+              <th class="num">current_shares</th>
+              <th class="num">current_notional</th>
+              <th class="num">unrealized_pnl</th>
+              <th>target_shares</th>
+              <th>order_type</th>
+              <th class="col-price">order_price</th>
+              <th class="col-chase">chase_time</th>
+            </tr>
+          </thead>
+          <tbody id="pool"></tbody>
+        </table>
+      </div>
+      <div class="actions">
+        <button type="button" id="place-orders">Place Orders</button>
+        <button type="button" class="secondary" id="reset-shares">Reset Shares</button>
+      </div>
+    </section>
+
+    <section id="preview" hidden>
+      <h2>Order preview</h2>
+      <p id="preview-mode"></p>
+      <ul id="preview-notes"></ul>
+      <ul id="preview-refusals"></ul>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Instrument</th>
+              <th>Intent</th>
+              <th>Side</th>
+              <th class="num">Size</th>
+              <th class="num">Limit</th>
+              <th>Type</th>
+              <th>Reduce only</th>
+              <th class="num">Delta</th>
+            </tr>
+          </thead>
+          <tbody id="preview-orders"></tbody>
+        </table>
+      </div>
+      <div id="live-box" hidden>
+        <p class="note" id="live-hint"></p>
+        <label>Live confirm <input id="confirm-token" autocomplete="off" spellcheck="false"></label>
+        <div class="actions">
+          <button type="button" id="send-live">Send live orders</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script>
+    const state = { targets: {}, types: {}, prices: {}, chases: {}, live: false, token: "", chaseDefault: "" };
+
+    function text(value) {
+      return value == null || value === "" ? "—" : String(value);
+    }
+
+    function cell(textValue, className) {
+      const td = document.createElement("td");
+      if (className) td.className = className;
+      td.textContent = text(textValue);
+      return td;
+    }
+
+    function numOrNull(value) {
+      if (value == null || value === "") return null;
+      const number = Number(value);
+      return Number.isFinite(number) ? number : null;
+    }
+
+    function money(value, ccy) {
+      if (value == null || value === "") return "—";
+      return ccy ? String(value) + " " + ccy : String(value);
+    }
+
+    function fillMonitor(monitor) {
+      const caps = (monitor && monitor.caps) || {};
+      const current = (monitor && monitor.current) || {};
+      const ccy = caps.settle_ccy || "";
+      document.getElementById("cap-gross").textContent = money(caps.gross_usdt, ccy);
+      document.getElementById("cap-margin").textContent = money(caps.initial_margin_usdt, ccy);
+      document.getElementById("cap-loss").textContent = money(caps.net_loss_trigger_usdt, ccy);
+      document.getElementById("cap-name").textContent = money(caps.name_margin_usd, ccy);
+      const mode = caps.td_mode ? caps.td_mode + " " : "";
+      document.getElementById("cap-leverage").textContent = caps.leverage ? mode + caps.leverage + "x" : "—";
+      const notional = document.getElementById("now-notional");
+      const margin = document.getElementById("now-margin");
+      const pnl = document.getElementById("now-pnl");
+      notional.textContent = money(current.notional_usdt, ccy);
+      margin.textContent = money(current.margin_usdt, ccy);
+      pnl.textContent = money(current.pnl_usdt, ccy);
+      markOver(notional, numOrNull(current.notional_usdt), numOrNull(caps.gross_usdt), false);
+      markOver(margin, numOrNull(current.margin_usdt), numOrNull(caps.initial_margin_usdt), false);
+      const loss = numOrNull(caps.net_loss_trigger_usdt);
+      const pnlValue = numOrNull(current.pnl_usdt);
+      pnl.classList.toggle("over", pnlValue != null && loss != null && pnlValue <= -loss);
+    }
+
+    function markOver(node, current, cap, inverted) {
+      node.classList.toggle("over", current != null && cap != null && (inverted ? current <= cap : current > cap));
+    }
+
+    function readTargets() {
+      const targets = {};
+      document.querySelectorAll("[data-target]").forEach((input) => {
+        targets[input.getAttribute("data-inst")] = input.value;
+      });
+      state.targets = targets;
+      readChoices();
+      return targets;
+    }
+
+    function readChoices() {
+      const types = {};
+      const prices = {};
+      const chases = {};
+      document.querySelectorAll("[data-order-type]").forEach((input) => {
+        types[input.getAttribute("data-inst")] = input.value;
+      });
+      document.querySelectorAll("[data-price]").forEach((input) => {
+        prices[input.getAttribute("data-inst")] = input.value;
+      });
+      document.querySelectorAll("[data-chase]").forEach((input) => {
+        chases[input.getAttribute("data-inst")] = input.value;
+      });
+      state.types = types;
+      state.prices = prices;
+      state.chases = chases;
+      return { order_types: types, order_prices: prices, chase_seconds: chases };
+    }
+
+    function syncTypeColumns() {
+      const table = document.getElementById("pool-table");
+      const types = Array.from(document.querySelectorAll("[data-order-type]")).map((node) => node.value);
+      table.classList.toggle("hide-price", !types.includes("lmt"));
+      table.classList.toggle("hide-chase", !types.includes("chs"));
+      document.querySelectorAll("[data-order-type]").forEach((select) => {
+        const inst = select.getAttribute("data-inst");
+        const price = document.querySelector('[data-price="' + CSS.escape(inst) + '"]');
+        const chase = document.querySelector('[data-chase="' + CSS.escape(inst) + '"]');
+        if (price) {
+          price.disabled = select.value !== "lmt";
+          price.placeholder = select.value === "lmt" ? "required" : "";
+        }
+        if (chase) {
+          chase.disabled = select.value !== "chs";
+          chase.placeholder = select.value === "chs" ? state.chaseDefault : "";
+          if (select.value === "chs" && chase.value === "") chase.value = state.chaseDefault;
+        }
+      });
+    }
+
+    function readShares() {
+      const shares = {};
+      document.querySelectorAll("[data-shares]").forEach((node) => {
+        shares[node.getAttribute("data-shares")] = node.textContent;
+      });
+      return shares;
+    }
+
+    function render(book, keepTargets) {
+      state.live = book.live_enabled === true;
+      state.token = book.confirm_token || "";
+      const defaults = book.order_defaults || {};
+      state.chaseDefault = defaults.chase_seconds == null ? "" : String(defaults.chase_seconds);
+      document.getElementById("mode-pill").textContent = state.live
+        ? "Dry-run default. Live gate is on."
+        : "Dry-run";
+      document.getElementById("conn-pill").textContent = book.connected ? "Account connected" : "Account disconnected";
+      const source = book.price_source || "none";
+      document.getElementById("price-pill").textContent = source === "websocket"
+        ? "Last price live"
+        : (source === "rest" ? "Last price via REST" : "Last price unread");
+      const error = document.getElementById("error");
+      if (book.error) {
+        error.hidden = false;
+        error.textContent = book.error;
+      } else {
+        error.hidden = true;
+        error.textContent = "";
+      }
+      fillMonitor(book.monitor);
+      const cash = document.getElementById("cash");
+      if (!book.cash) {
+        cash.textContent = "Cash is unavailable until the account read succeeds.";
+      } else {
+        const ccy = book.cash.ccy || "";
+        cash.textContent = ccy
+          + " cash " + text(book.cash.cash)
+          + " · available " + text(book.cash.available)
+          + " · equity " + text(book.cash.equity)
+          + " · frozen " + text(book.cash.frozen)
+          + " · total equity " + text(book.cash.total_eq_usd);
+      }
+      const holdings = document.getElementById("holdings");
+      holdings.replaceChildren();
+      (book.holdings || []).forEach((row) => {
+        const tr = document.createElement("tr");
+        [row.symbol, row.pos_side].forEach((value) => tr.appendChild(cell(value)));
+        tr.appendChild(cell(row.shares, "num"));
+        tr.appendChild(cell(row.mark, "num"));
+        tr.appendChild(cell(row.notional, "num"));
+        tr.appendChild(cell(row.unrealized_pnl, "num"));
+        tr.appendChild(cell(row.margin, "num"));
+        tr.appendChild(cell(row.leverage, "num"));
+        tr.appendChild(cell(row.margin_mode));
+        tr.appendChild(cell(row.liq_px, "num"));
+        tr.appendChild(cell(row.avg_px, "num"));
+        tr.appendChild(cell(row.imr, "num"));
+        tr.appendChild(cell(row.mmr, "num"));
+        holdings.appendChild(tr);
+      });
+      if (!(book.holdings || []).length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 13;
+        td.textContent = "No open positions.";
+        tr.appendChild(td);
+        holdings.appendChild(tr);
+      }
+      const pool = document.getElementById("pool");
+      const previous = keepTargets || readTargets();
+      const keptTypes = state.types;
+      const keptPrices = state.prices;
+      const keptChases = state.chases;
+      pool.replaceChildren();
+      (book.rows || []).forEach((row) => {
+        const tr = document.createElement("tr");
+        tr.appendChild(cell(row.symbol));
+        tr.appendChild(cell(row.name));
+        const price = cell(row.current_price, "num");
+        price.setAttribute("data-last", row.inst_id);
+        tr.appendChild(price);
+        const shares = cell(row.current_shares, "num");
+        shares.setAttribute("data-shares", row.inst_id);
+        tr.appendChild(shares);
+        const notional = cell(row.current_notional, "num");
+        notional.setAttribute("data-notional", row.inst_id);
+        tr.appendChild(notional);
+        const pnl = cell(row.unrealized_pnl, "num");
+        pnl.setAttribute("data-pnl", row.inst_id);
+        tr.appendChild(pnl);
+        const td = document.createElement("td");
+        const input = document.createElement("input");
+        input.setAttribute("data-target", "1");
+        input.setAttribute("data-inst", row.inst_id);
+        input.setAttribute("aria-label", "target shares " + row.symbol);
+        input.placeholder = "unchanged";
+        input.value = previous[row.inst_id] || "";
+        input.addEventListener("input", () => { state.targets[row.inst_id] = input.value; });
+        td.appendChild(input);
+        tr.appendChild(td);
+        const typeCell = document.createElement("td");
+        const select = document.createElement("select");
+        select.setAttribute("data-order-type", "1");
+        select.setAttribute("data-inst", row.inst_id);
+        select.setAttribute("aria-label", "order type " + row.symbol);
+        [["ioc", "IOC"], ["lmt", "LMT"], ["chs", "CHS"]].forEach((pair) => {
+          const option = document.createElement("option");
+          option.value = pair[0];
+          option.textContent = pair[1];
+          if ((keptTypes[row.inst_id] || "ioc") === pair[0]) option.selected = true;
+          select.appendChild(option);
+        });
+        select.addEventListener("change", () => { syncTypeColumns(); readChoices(); });
+        typeCell.appendChild(select);
+        tr.appendChild(typeCell);
+        const priceCell = document.createElement("td");
+        priceCell.className = "col-price";
+        const priceInput = document.createElement("input");
+        priceInput.setAttribute("data-price", row.inst_id);
+        priceInput.setAttribute("data-inst", row.inst_id);
+        priceInput.setAttribute("aria-label", "order price " + row.symbol);
+        priceInput.value = keptPrices[row.inst_id] || "";
+        priceInput.addEventListener("input", () => { state.prices[row.inst_id] = priceInput.value; });
+        priceCell.appendChild(priceInput);
+        tr.appendChild(priceCell);
+        const chaseCell = document.createElement("td");
+        chaseCell.className = "col-chase";
+        const chase = document.createElement("input");
+        chase.setAttribute("data-chase", row.inst_id);
+        chase.setAttribute("data-inst", row.inst_id);
+        chase.setAttribute("aria-label", "chase time " + row.symbol);
+        chase.value = keptChases[row.inst_id] || "";
+        chase.addEventListener("input", () => { state.chases[row.inst_id] = chase.value; });
+        chaseCell.appendChild(chase);
+        tr.appendChild(chaseCell);
+        pool.appendChild(tr);
+      });
+      syncTypeColumns();
+    }
+
+    function orderBody(targets) {
+      const choices = readChoices();
+      return {
+        targets: targets,
+        order_types: choices.order_types,
+        order_prices: choices.order_prices,
+        chase_seconds: choices.chase_seconds
+      };
+    }
+
+    function applyLast(event) {
+      const node = document.querySelector('[data-last="' + CSS.escape(event.inst_id) + '"]');
+      if (node) node.textContent = event.last;
+      const pill = document.getElementById("price-pill");
+      if (event.source === "websocket") pill.textContent = "Last price live";
+      else if (event.source === "rest") pill.textContent = "Last price via REST";
+    }
+
+    async function loadBook(keepTargets) {
+      const response = await fetch("/api/book");
+      const book = await response.json();
+      render(book, keepTargets);
+    }
+
+    function showPreview(payload) {
+      const box = document.getElementById("preview");
+      box.hidden = false;
+      const mode = document.getElementById("preview-mode");
+      mode.textContent = payload.sent
+        ? "Sent."
+        : "Dry-run. Nothing was sent.";
+      const notes = document.getElementById("preview-notes");
+      notes.replaceChildren();
+      (payload.notes || []).forEach((item) => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        notes.appendChild(li);
+      });
+      const refusals = document.getElementById("preview-refusals");
+      refusals.replaceChildren();
+      (payload.refusals || []).forEach((item) => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        refusals.appendChild(li);
+      });
+      const orders = document.getElementById("preview-orders");
+      orders.replaceChildren();
+      (payload.orders || []).forEach((order) => {
+        const tr = document.createElement("tr");
+        tr.appendChild(cell(order.inst_id));
+        tr.appendChild(cell(order.intent));
+        tr.appendChild(cell(order.side));
+        tr.appendChild(cell(order.sz, "num"));
+        tr.appendChild(cell(order.px, "num"));
+        tr.appendChild(cell(order.ord_type));
+        tr.appendChild(cell(order.reduce_only ? "yes" : "no"));
+        tr.appendChild(cell(order.delta, "num"));
+        orders.appendChild(tr);
+      });
+      const liveBox = document.getElementById("live-box");
+      liveBox.hidden = !state.live || payload.sent === true;
+      document.getElementById("live-hint").textContent = state.live
+        ? "Type the live confirm token (" + state.token + ") to send. The page does not turn the live gate on."
+        : "";
+      if (payload.book) render(payload.book, readTargets());
+    }
+
+    document.getElementById("place-orders").addEventListener("click", async () => {
+      const targets = readTargets();
+      const response = await fetch("/api/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(orderBody(targets))
+      });
+      showPreview(await response.json());
+    });
+
+    document.getElementById("reset-shares").addEventListener("click", async () => {
+      const before = readShares();
+      await fetch("/api/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}"
+      });
+      document.querySelectorAll("[data-target]").forEach((input) => { input.value = ""; });
+      state.targets = {};
+      const after = readShares();
+      Object.keys(before).forEach((inst) => {
+        if (before[inst] !== after[inst]) {
+          const node = document.querySelector('[data-shares="' + CSS.escape(inst) + '"]');
+          if (node) node.textContent = before[inst];
+        }
+      });
+    });
+
+    document.getElementById("send-live").addEventListener("click", async () => {
+      const targets = readTargets();
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign(orderBody(targets), {
+          live: true,
+          confirm: document.getElementById("confirm-token").value
+        }))
+      });
+      showPreview(await response.json());
+    });
+
+    const events = new EventSource("/api/events");
+    events.addEventListener("book", () => { loadBook(readTargets()); });
+    events.addEventListener("last", (message) => {
+      applyLast(JSON.parse(message.data));
+    });
+
+    loadBook({});
+  </script>
+</body>
+</html>
