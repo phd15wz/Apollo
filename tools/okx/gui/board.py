@@ -255,13 +255,21 @@ def _monitor(
         "settle_ccy": risk.settle_ccy,
         "td_mode": risk.td_mode,
     }
+    empty_current = {
+        "margin_usdt": None,
+        "name_margin_symbol": None,
+        "name_margin_usdt": None,
+        "notional_usdt": None,
+        "pnl_usdt": None,
+    }
     if blocked or (not connected and not held):
-        return {"caps": caps, "current": {"margin_usdt": None, "notional_usdt": None, "pnl_usdt": None}}
+        return {"caps": caps, "current": empty_current}
     gross = Decimal("0")
     priced = True
     pnl = Decimal("0")
     pnl_ok = True
     open_names = 0
+    tightest: tuple[Decimal, str] | None = None
     for inst_id, position in held.items():
         if position.shares == 0:
             continue
@@ -276,20 +284,33 @@ def _monitor(
         if mark is None or mark <= 0 or ct_val is None or ct_val <= 0:
             priced = False
             continue
-        gross += abs(position.shares) * mark * ct_val
+        notional_row = abs(position.shares) * mark * ct_val
+        gross += notional_row
+        name_margin = notional_row / risk.leverage
+        symbol = spec.ticker if spec is not None else inst_id
+        if tightest is None or name_margin > tightest[0]:
+            tightest = (name_margin, symbol)
     if not priced:
         margin = None
         notional = None
+        name_margin_usdt = None
+        name_symbol = None
     elif open_names == 0:
         margin = "0"
         notional = "0"
+        name_margin_usdt = "0"
+        name_symbol = None
     else:
         notional = _dec_text(gross)
         margin = _dec_text(gross / risk.leverage)
+        name_margin_usdt = None if tightest is None else _dec_text(tightest[0])
+        name_symbol = None if tightest is None else tightest[1]
     return {
         "caps": caps,
         "current": {
             "margin_usdt": margin,
+            "name_margin_symbol": name_symbol,
+            "name_margin_usdt": name_margin_usdt,
             "notional_usdt": notional,
             "pnl_usdt": None if not pnl_ok else _dec_text(pnl),
         },

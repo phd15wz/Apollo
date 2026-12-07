@@ -482,6 +482,7 @@ def test_page_and_order_path_do_not_invent_caps_or_a_second_socket() -> None:
     assert html.count("OKX Basket Dashboard") >= 2
     assert "IOC" in html and "LMT" in html and "CHS" in html
     assert "hide-price" in html and "hide-chase" in html
+    assert "function fmt2" in html and "meter-fill" in html
     assert f'"{load_trading().default_chase_seconds}"' not in html
     apply_last = html.split("function applyLast")[1].split("function ")[0]
     assert "now-notional" not in apply_last
