@@ -6,11 +6,11 @@ demo orders. Live mode reads trading balance, positions, funding
 balances, and the sanctioned Read GETs (pending orders, one order,
 recent order history, account config, fee tier, leverage, and 7-day
 bills). Those reads do not turn on Trade. Live orders are tradable names
-from `config/okx/candidate_pool.yaml`, isolated, `limit` or `ioc`. Market
+from `tools/okx/config/candidate_pool.yaml`, isolated, `limit` or `ioc`. Market
 orders stay refused on live. BTC is not a live name. Demo BTC smokes remain
 demo-only. There is no mild-3.1 allowlist and no exact-size four-leg lock
 on the live gate. Caps, leverage, chase seconds, and the stop-loss spec
-are in `config/okx/`. Operating leverage is isolated 2×. Amend stays on
+are in `tools/okx/config/`. Operating leverage is isolated 2×. Amend stays on
 demo. Withdrawal stays out. The temporary controller book is not an
 admission list and is not live clearance. Owner place, cancel, close, and
 chase are the dry-run-first command in `docs/on-demand-commands.md`.
@@ -30,7 +30,13 @@ From the repository root:
 ```bash
 python3 -m pip install -r requirements.txt
 python3 -m pytest tools/okx/tests -q
+python3 -m tools.okx balance
+python3 -m tools.okx place --help
 ```
+
+`python -m tools.okx` is the only command line. `place`, `cancel`, `close`,
+`chase`, and `step` are dry-run unless `--live --confirm send-live`.
+Settings are in `tools/okx/config/`.
 
 Live HTTP is skipped unless you opt in:
 
@@ -304,7 +310,7 @@ There is no separate name stub. `place_order` on a live key admits a
 tradable candidate-pool name only. `cancel_order` admits a pool instrument.
 `tdMode` is `isolated`. `ordType` is `limit` or `ioc`. Market orders are
 refused. Size must be at least the official minimum and a multiple of the
-official lot in `config/okx/candidate_pool.yaml`. Reduce-only closes use
+official lot in `tools/okx/config/candidate_pool.yaml`. Reduce-only closes use
 the same rule. `posSide` may be empty, `long`, or `short`. A name outside
 the pool, including BTC, is `LiveTradingDisabled`. `cross` remains a demo
 mode and is not a live SWAP shape. Amend stays refused on live.
@@ -448,7 +454,7 @@ Enforced now:
 4. **Soft cap.** Incremental `margin_usd` plus caller-supplied
    `open_margins` must stay within **$10** per name
    (`NAME_MARGIN_CAP_USD`). A `shared_cap: true` group in
-   `config/okx/candidate_pool.yaml` (chips, memory, optical, and the other
+   `tools/okx/config/candidate_pool.yaml` (chips, memory, optical, and the other
    shared groups) shares that $10 across members. `risk_gate=True`,
    `--risk-gate`, or `OKX_RISK_GATE=1` halves the ceiling to **$5**.
    A new risk order without `margin_usd` is refused. `reduce_only=True`
@@ -487,26 +493,26 @@ isolated, within the configured maximum, on a USDT-SWAP. `--mgn-mode`
 accepts only `isolated`.
 
 ```bash
-python3 -m tools.okx.private_cli balance
-python3 -m tools.okx.private_cli positions --inst SPCX-USDT-SWAP
-python3 -m tools.okx.private_cli funding --ccy USDT
-OKX_DEMO=1 python3 -m tools.okx.private_cli balance
-OKX_DEMO=1 python3 -m tools.okx.private_cli order --inst SPCX-USDT-SWAP --ord-id 123
-OKX_DEMO=1 python3 -m tools.okx.private_cli --allow-orders cancel \
+python3 -m tools.okx balance
+python3 -m tools.okx positions --inst SPCX-USDT-SWAP
+python3 -m tools.okx funding --ccy USDT
+OKX_DEMO=1 python3 -m tools.okx balance
+OKX_DEMO=1 python3 -m tools.okx order --inst SPCX-USDT-SWAP --ord-id 123
+OKX_DEMO=1 python3 -m tools.okx --allow-orders cancel \
   --inst SPCX-USDT-SWAP --ord-id 123
-OKX_DEMO=1 python3 -m tools.okx.private_cli --allow-orders place \
+OKX_DEMO=1 python3 -m tools.okx --allow-orders place \
   --inst SPCX-USDT-SWAP --side buy --sz 1 --td-mode cross \
   --ord-type limit --px 100 --margin-usd 4
-OKX_DEMO=1 python3 -m tools.okx.private_cli --allow-orders smoke \
+OKX_DEMO=1 python3 -m tools.okx --allow-orders smoke \
   --px 40000 --margin-usd 1
-OKX_DEMO=1 python3 -m tools.okx.private_cli --allow-orders smoke-swap \
+OKX_DEMO=1 python3 -m tools.okx --allow-orders smoke-swap \
   --px 40000 --margin-usd 1
 # Live smoke refuses. A live pool order needs OKX_LIVE_TRADE already set.
 # This file does not set it. Example shape only:
-# OKX_LIVE_TRADE=1 python3 -m tools.okx.private_cli --allow-orders place \
+# OKX_LIVE_TRADE=1 python3 -m tools.okx --allow-orders place \
 #   --inst QQQ-USDT-SWAP --side sell --sz 0.01 --td-mode isolated \
 #   --ord-type ioc --px 721 --margin-usd 4
-OKX_DEMO=1 python3 -m tools.okx.private_cli --allow-orders set-leverage \
+OKX_DEMO=1 python3 -m tools.okx --allow-orders set-leverage \
   --inst BTC-USDT-SWAP --lever 1 --mgn-mode isolated
 ```
 

@@ -28,9 +28,9 @@ Enforced in this package
   is the only asset route. Withdraw, transfer, deposit, other ``/api/v5/asset``
   paths, and ``/api/v5/finance`` raise ``UnsafeEndpointError``.
 * Soft cap: incremental ``margin_usd`` plus caller-supplied ``open_margins``
-  must stay within the name margin cap from ``config/okx/risk.json`` per
+  must stay within the name margin cap from ``tools/okx/config/risk.json`` per
   instrument. Instruments in a ``shared_cap`` group from
-  ``config/okx/candidate_pool.yaml`` share that same dollar ceiling across
+  ``tools/okx/config/candidate_pool.yaml`` share that same dollar ceiling across
   the group. ``OKX_RISK_GATE=1`` or ``risk_gate=True`` multiplies the ceiling
   by the configured gate fraction. Missing ``margin_usd`` on a new risk
   order is refused.
@@ -590,7 +590,7 @@ class CapGroup:
 
 @dataclass(frozen=True, slots=True)
 class CapBook:
-    """Shared-cap groups derived from ``config/okx/candidate_pool.yaml``."""
+    """Shared-cap groups derived from ``tools/okx/config/candidate_pool.yaml``."""
 
     groups: tuple[CapGroup, ...]
     inst_groups: dict[str, tuple[str, ...]]
@@ -606,104 +606,24 @@ def default_pool_path() -> Path:
 
 
 def load_cap_book(path: Path | None = None) -> CapBook:
-    """Parse candidate-pool groups without a YAML dependency."""
-    pool = path or default_pool_path()
-    text = pool.read_text(encoding="utf-8")
-    return parse_candidate_pool(text)
-
-
-def parse_candidate_pool(text: str) -> CapBook:
-    groups_raw: dict[str, dict[str, object]] = {}
-    instruments: list[dict[str, object]] = []
-    section: str | None = None
-    current_group: str | None = None
-    current_inst: dict[str, object] | None = None
-
-    for raw in text.splitlines():
-        if not raw.strip() or raw.strip().startswith("#"):
-            continue
-        indent = len(raw) - len(raw.lstrip(" "))
-        content = raw.strip()
-        if indent == 0 and content.endswith(":"):
-            section = content[:-1]
-            current_group = None
-            if current_inst is not None:
-                instruments.append(current_inst)
-                current_inst = None
-            continue
-        if section == "groups":
-            if indent == 2 and content.endswith(":"):
-                current_group = content[:-1]
-                groups_raw[current_group] = {"shared_cap": False, "tickers": []}
-                continue
-            if current_group is None or indent < 4 or ":" not in content:
-                continue
-            key, value = content.split(":", 1)
-            key = key.strip()
-            value = value.strip()
-            if key == "shared_cap":
-                groups_raw[current_group]["shared_cap"] = value.lower() == "true"
-            elif key == "tickers":
-                groups_raw[current_group]["tickers"] = _bracket_list(value)
-        elif section == "instruments":
-            if content.startswith("- ticker:"):
-                if current_inst is not None:
-                    instruments.append(current_inst)
-                current_inst = {
-                    "ticker": content.split(":", 1)[1].strip(),
-                    "okx_inst_id": "",
-                    "groups": [],
-                }
-                continue
-            if current_inst is None or ":" not in content:
-                continue
-            key, value = content.split(":", 1)
-            key = key.strip()
-            value = value.strip()
-            if key == "okx_inst_id":
-                current_inst["okx_inst_id"] = value
-            elif key == "groups":
-                current_inst["groups"] = _bracket_list(value)
-
-    if current_inst is not None:
-        instruments.append(current_inst)
-
-    ticker_to_inst: dict[str, str] = {}
-    inst_groups: dict[str, tuple[str, ...]] = {}
-    for row in instruments:
-        ticker = str(row.get("ticker") or "")
-        inst_id = str(row.get("okx_inst_id") or "")
-        names = tuple(str(name) for name in row.get("groups") or [])
-        if not inst_id:
-            continue
-        if ticker:
-            ticker_to_inst[ticker] = inst_id
-        inst_groups[inst_id] = names
+    """Build shared-cap groups from the one candidate-pool loader."""
+    folder = None if path is None else path if path.is_dir() else path.parent
+    pool = load_pool(folder)
+    ticker_to_inst = {row.ticker: row.okx_inst_id for row in pool.instruments}
+    inst_groups = {row.okx_inst_id: row.groups for row in pool.instruments}
+    known = {group.name for group in pool.groups}
+    for inst_id, names in inst_groups.items():
         for name in names:
-            if name not in groups_raw:
+            if name not in known:
                 raise ValueError(f"candidate pool instrument {inst_id} references unknown group {name}")
-
     cap_groups: list[CapGroup] = []
-    for name, spec in groups_raw.items():
-        inst_ids: set[str] = set()
-        for ticker in spec.get("tickers") or []:
-            inst_id = ticker_to_inst.get(str(ticker))
-            if inst_id:
-                inst_ids.add(inst_id)
+    for group in pool.groups:
+        inst_ids = {ticker_to_inst[ticker] for ticker in group.tickers if ticker in ticker_to_inst}
         for inst_id, names in inst_groups.items():
-            if name in names:
+            if group.name in names:
                 inst_ids.add(inst_id)
-        cap_groups.append(
-            CapGroup(name=name, shared_cap=bool(spec.get("shared_cap")), inst_ids=frozenset(inst_ids))
-        )
+        cap_groups.append(CapGroup(name=group.name, shared_cap=group.shared_cap, inst_ids=frozenset(inst_ids)))
     return CapBook(groups=tuple(cap_groups), inst_groups=inst_groups)
-
-
-def _bracket_list(value: str) -> list[str]:
-    inner = value.strip()
-    if inner.startswith("[") and inner.endswith("]"):
-        inner = inner[1:-1]
-    return [part.strip() for part in inner.split(",") if part.strip()]
 
 
 def _finite_margin(value: object, label: str) -> float:

@@ -5,21 +5,21 @@ not a reviewed live pin and it is not live clearance. It does not start the
 15-minute monitor. It does not set `OKX_LIVE_TRADE` and it does not request
 Withdraw permission.
 
-Config lives in `config/okx/`. The candidate pool is the only name source.
+Config lives in `tools/okx/config/`. The candidate pool is the only name source.
 Caps stay gross 30 USDT, initial margin 15 USDT, net-loss trigger 7 USDT,
 name margin 10 USD, isolated, leverage 2. The fingerprint is a hash of
 those files, not a duplicate of the constants in Python.
 
 ## What an agent runs
 
-From the repository root. `plan` reads a book snapshot and does not open a
-private client.
+From the repository root. A command without `--live` reads a book snapshot
+and does not open a private client.
 
 Place (IOC). Side is explicit. Size must match the instrument lot in the
 snapshot and the name must be tradable in the pool.
 
 ```bash
-python -m tools.okx.on_demand_cli plan --verb place --operator Isaac \
+python -m tools.okx place --operator Isaac \
   --leg MU-USDT-SWAP:buy:0.01 \
   --view book.json \
   --distance-to-liq 0.25 \
@@ -37,7 +37,7 @@ short covers with a buy. The default close type is `ioc`. Override with
 `--close-ord-type limit`.
 
 ```bash
-python -m tools.okx.on_demand_cli plan --verb close --operator Isaac \
+python -m tools.okx close --operator Isaac \
   --leg MU-USDT-SWAP:0.01 \
   --view book.json \
   --distance-to-liq 0.25 \
@@ -54,7 +54,7 @@ have been recorded by this process. An id that is not pending is refused.
 `step` still auto-cancels only ids this runtime submitted.
 
 ```bash
-python -m tools.okx.on_demand_cli plan --verb cancel --operator Isaac \
+python -m tools.okx cancel --operator Isaac \
   --cl-ord-id APLOD0001 \
   --view book.json \
   --distance-to-liq 0.25 \
@@ -67,13 +67,13 @@ python -m tools.okx.on_demand_cli plan --verb cancel --operator Isaac \
 ```
 
 Chase. Default order type is `limit`. Default seconds are in
-`config/okx/trading.json` (30). Override both. The price is the protected
+`tools/okx/config/trading.json` (30). Override both. The price is the protected
 limit under the slippage cap. After the window the residual is cancelled.
 A missing cancel acknowledgement does not place a replacement. IOC is
 optional via `--entry-ord-type ioc`.
 
 ```bash
-python -m tools.okx.on_demand_cli plan --verb chase --operator Isaac \
+python -m tools.okx chase --operator Isaac \
   --leg MU-USDT-SWAP:buy:0.01 \
   --seconds 15 \
   --entry-ord-type limit \
@@ -98,7 +98,7 @@ not a risk approval. Leaving an acknowledgement off refuses the command.
 
 | | Dry-run | Live |
 | --- | --- | --- |
-| Command | `plan`, or `execute` without `--live` | `execute --live --confirm send-live` |
+| Command | `place`, `cancel`, `close`, `chase`, or `step` | the same command with `--live --confirm send-live` |
 | Book | `--view book.json` | Read at that moment |
 | HTTP write | None | Only when the plan is sendable and `OKX_LIVE_TRADE` is already set |
 | Recovery file | Not written | Required via `--audit` |

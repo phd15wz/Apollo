@@ -5,7 +5,7 @@ sent and the recovery file is not written. ``--live`` with the confirm token
 is the only send switch, and it still does not set ``OKX_LIVE_TRADE``.
 
 Names come from the candidate pool. Caps, leverage, and order-type rules
-come from ``config/okx``. Closes are reduce-only. IOC is a protected-price
+come from ``tools/okx/config``. Closes are reduce-only. IOC is a protected-price
 immediate-or-cancel. Chase reprices inside the slippage cap for a bounded
 number of seconds and then cancels any residual. It is not a market order.
 

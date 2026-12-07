@@ -20,8 +20,8 @@ projection matches OKX `liqPx`.
 Permanent capabilities stay on the clients and in `tools/okx/guards.py`:
 
 - Sanctioned live Read GETs. They do not turn on Trade.
-- Live admission is the candidate pool in `config/okx/candidate_pool.yaml`,
-  plus the caps and order types in `config/okx/`. There is no mild-3.1
+- Live admission is the candidate pool in `tools/okx/config/candidate_pool.yaml`,
+  plus the caps and order types in `tools/okx/config/`. There is no mild-3.1
   allowlist and no exact-size lock on the live gate. Market orders stay
   refused. BTC is not a live name.
 - Dual opt-in for any live place or cancel: `OKX_LIVE_TRADE` and the
@@ -29,9 +29,9 @@ Permanent capabilities stay on the clients and in `tools/okx/guards.py`:
   a tripwire. Withdraw, transfer, deposit, amend, and set-position-mode
   stay refused. This runbook is not a new live pin.
 
-Temporary controller policy is loaded from `config/okx/` by
+Temporary controller policy is loaded from `tools/okx/config/` by
 `tools/okx/pilot_policy.py`. The four-leg table in
-`config/okx/controller_book.json` is that controller's book. It is not
+`tools/okx/config/controller_book.json` is that controller's book. It is not
 the live name list. `pilot_plan` is a constructor bool. It defaults off.
 `OKX_PILOT_PLAN` does not turn it on. Owner commands are
 `docs/on-demand-commands.md`.

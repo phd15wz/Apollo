@@ -33,7 +33,7 @@ from tools.okx.on_demand import (
     runtime_fingerprint,
     view_from_book,
 )
-from tools.okx.on_demand_cli import main, open_live_sender
+from tools.okx.cli import main, open_live_sender
 from tools.okx.pilot_control import OrderRequest, projection_ready
 from tools.okx.pilot_policy import (
     GROSS_CAP_USDT,
@@ -510,11 +510,9 @@ def test_cli_plan_prints_the_close_and_does_not_open_a_live_client(
     def _boom(*_args: object, **_kwargs: object) -> None:
         raise AssertionError("plan opened a live client")
 
-    monkeypatch.setattr("tools.okx.on_demand_cli.open_live_sender", _boom)
+    monkeypatch.setattr("tools.okx.cli.open_live_sender", _boom)
     code = main(
         [
-            "plan",
-            "--verb",
             "close",
             "--operator",
             "Isaac",

@@ -1,7 +1,8 @@
 # OKX configuration
 
-These files are the source of truth. Runtime code loads them. It does not
-keep a second copy of the numbers.
+These files live inside `tools/okx/config` so the tool can be taken on its
+own. Runtime code loads them from here. There is no second copy at the
+repository root.
 
 | File | What it holds |
 | --- | --- |

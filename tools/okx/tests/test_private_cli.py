@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from tools.okx.private_cli import cli_demo, client_options, main
+from tools.okx.cli import cli_demo, client_options, main
 from tools.okx.tests.conftest import FakeTransport, load_fixture
 from tools.okx.tests.test_private import _client
 
@@ -22,24 +22,22 @@ def test_cli_live_reads_and_demo_writes(monkeypatch: pytest.MonkeyPatch, capsys:
     code = main(
         [
             "place",
-            "--inst",
-            "BTC-USDT-SWAP",
-            "--side",
-            "buy",
-            "--sz",
-            "1",
-            "--td-mode",
-            "cross",
-            "--ord-type",
-            "market",
+            "--operator",
+            "Isaac",
+            "--distance-to-liq",
+            "0.25",
+            "--max-slippage",
+            "0.01",
+            "--max-input-age-ms",
+            "5000",
+            "--max-close-attempts",
+            "3",
         ]
     )
     assert code == 2
-    assert "OKX_DEMO" in capsys.readouterr().err
-
-    code = main(["cancel", "--inst", "BTC-USDT-SWAP", "--ord-id", "1"])
-    assert code == 2
-    assert "OKX_DEMO" in capsys.readouterr().err
+    captured = capsys.readouterr()
+    assert "book view" in captured.out
+    assert "OKX_API" not in captured.err
 
     monkeypatch.setenv("OKX_DEMO", "0")
     assert cli_demo("positions") is False
@@ -69,7 +67,7 @@ def test_cli_live_balance_skips_allow_orders(monkeypatch: pytest.MonkeyPatch, ca
         def balance(self, ccy: str = "") -> dict[str, str]:
             return {"ccy": ccy}
 
-    monkeypatch.setattr("tools.okx.private_cli.PrivateClient", _Live)
+    monkeypatch.setattr("tools.okx.cli.PrivateClient", _Live)
     code = main(["balance", "--ccy", "USDT"])
     assert code == 0
     assert captured["demo"] is False
@@ -85,7 +83,7 @@ def test_cli_live_balance_skips_allow_orders(monkeypatch: pytest.MonkeyPatch, ca
         def funding(self, ccy: str = "") -> list[dict[str, str]]:
             return [{"ccy": ccy, "bal": "1"}]
 
-    monkeypatch.setattr("tools.okx.private_cli.PrivateClient", _Funding)
+    monkeypatch.setattr("tools.okx.cli.PrivateClient", _Funding)
     code = main(["funding", "--ccy", "USDT"])
     assert code == 0
     assert captured["demo"] is False
@@ -96,14 +94,22 @@ def test_cli_live_balance_skips_allow_orders(monkeypatch: pytest.MonkeyPatch, ca
     code = main(
         [
             "cancel",
-            "--inst",
-            "BTC-USDT-SWAP",
-            "--ord-id",
-            "1",
+            "--operator",
+            "Isaac",
+            "--cl-ord-id",
+            "APLOD0001",
+            "--distance-to-liq",
+            "0.25",
+            "--max-slippage",
+            "0.01",
+            "--max-input-age-ms",
+            "5000",
+            "--max-close-attempts",
+            "3",
         ]
     )
     assert code == 2
-    assert "OKX_DEMO" in capsys.readouterr().err
+    assert "book view" in capsys.readouterr().out
     assert captured["demo"] is False
 
 
@@ -118,25 +124,6 @@ def test_cli_balance_and_cancel(capsys: pytest.CaptureFixture[str]) -> None:
     assert payload["details"][0]["ccy"] == "USDT"
     assert "test-secret" not in json.dumps(payload)
 
-    code = main(
-        ["cancel", "--inst", "BTC-USDT-SWAP", "--ord-id", "312269865356374016"],
-        client=reader,
-    )
-    captured = capsys.readouterr()
-    assert code == 2
-    assert "refused" in captured.err
-    assert len(transport.calls) == 1
-
-    writer, _clock = _client(transport, allow_orders=True)
-    code = main(
-        ["cancel", "--inst", "BTC-USDT-SWAP", "--ord-id", "312269865356374016"],
-        client=writer,
-    )
-    assert code == 0
-    ack = json.loads(capsys.readouterr().out)
-    assert ack["ord_id"] == "312269865356374016"
-    assert transport.calls[-1]["path"] == "/api/v5/trade/cancel-order"
-
     transport.add("/api/v5/asset/balances", load_fixture("private_funding_balance.json"))
     code = main(["funding", "--ccy", "USDT"], client=reader)
     assert code == 0
@@ -147,59 +134,10 @@ def test_cli_balance_and_cancel(capsys: pytest.CaptureFixture[str]) -> None:
     assert "x-simulated-trading" in transport.calls[-1]["headers"]
 
 
-def test_cli_place_reports_margin_and_order_status(capsys: pytest.CaptureFixture[str]) -> None:
+def test_cli_order_status_does_not_use_the_trade_command(capsys: pytest.CaptureFixture[str]) -> None:
     transport = FakeTransport()
-    transport.add("/api/v5/trade/order", load_fixture("private_order_ack.json"), once=True)
     transport.add("/api/v5/trade/order", load_fixture("private_order.json"))
     writer, _clock = _client(transport, allow_orders=True)
-    code = main(
-        [
-            "place",
-            "--inst",
-            "BTC-USDT-SWAP",
-            "--side",
-            "buy",
-            "--sz",
-            "1",
-            "--td-mode",
-            "cross",
-            "--ord-type",
-            "market",
-            "--margin-usd",
-            "12",
-        ],
-        client=writer,
-    )
-    assert code == 2
-    assert "cap" in capsys.readouterr().err
-    assert transport.calls == []
-
-    code = main(
-        [
-            "place",
-            "--inst",
-            "BTC-USDT-SWAP",
-            "--side",
-            "buy",
-            "--sz",
-            "1",
-            "--td-mode",
-            "cross",
-            "--ord-type",
-            "limit",
-            "--px",
-            "60000",
-            "--margin-usd",
-            "4",
-            "--cl-ord-id",
-            "demo1",
-        ],
-        client=writer,
-    )
-    assert code == 0
-    placed = json.loads(capsys.readouterr().out)
-    assert placed["ord_id"] == "312269865356374016"
-
     code = main(
         ["order", "--inst", "BTC-USDT-SWAP", "--ord-id", "312269865356374016"],
         client=writer,
@@ -244,7 +182,7 @@ def test_cli_live_smoke_requires_opt_in_and_cancels(
         def funding(self, ccy: str = "") -> list[dict[str, str]]:
             return [{"ccy": ccy}]
 
-    monkeypatch.setattr("tools.okx.private_cli.PrivateClient", _SmokeClient)
+    monkeypatch.setattr("tools.okx.cli.PrivateClient", _SmokeClient)
     code = main(["--allow-orders", "smoke", "--px", "40000", "--margin-usd", "1"])
     assert code == 0
     assert captured["demo"] is False
@@ -261,68 +199,6 @@ def test_cli_live_smoke_requires_opt_in_and_cancels(
     assert captured["allow_orders"] is None
     assert "live_trade" not in captured
     assert json.loads(capsys.readouterr().out) == [{"ccy": "USDT"}]
-
-    transport = FakeTransport()
-    ack = load_fixture("private_order_ack.json")
-    transport.add("/api/v5/trade/order", ack)
-    transport.add("/api/v5/trade/cancel-order", ack)
-    live, _clock = _client(transport, demo=False, allow_orders=True, live_trade=True)
-    code = main(
-        [
-            "place",
-            "--inst",
-            "BTC-USDT",
-            "--side",
-            "buy",
-            "--sz",
-            "0.001",
-            "--td-mode",
-            "cash",
-            "--ord-type",
-            "limit",
-            "--px",
-            "40000",
-            "--margin-usd",
-            "1",
-        ],
-        client=live,
-    )
-    assert code == 2
-    assert "not in the candidate pool" in capsys.readouterr().err
-    assert transport.calls == []
-
-    before = len(transport.calls)
-    code = main(
-        [
-            "place",
-            "--inst",
-            "BTC-USDT-SWAP",
-            "--side",
-            "buy",
-            "--sz",
-            "1",
-            "--td-mode",
-            "cross",
-            "--ord-type",
-            "market",
-            "--margin-usd",
-            "1",
-        ],
-        client=live,
-    )
-    assert code == 2
-    assert "BTC-USDT" in capsys.readouterr().err
-    assert len(transport.calls) == before
-
-    code = main(["cancel", "--inst", "ETH-USDT-SWAP", "--ord-id", "312269865356374016"], client=live)
-    assert code == 2
-    assert len(transport.calls) == before
-
-    code = main(["cancel", "--inst", "BTC-USDT-SWAP", "--ord-id", "312269865356374016"], client=live)
-    assert code == 2
-    assert "not a live cancel allowlist" in capsys.readouterr().err
-    assert len(transport.calls) == before
-
 
 def test_cli_live_swap_smoke_requires_opt_in_and_cancels(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
@@ -353,7 +229,7 @@ def test_cli_live_swap_smoke_requires_opt_in_and_cancels(
             captured["swap_kwargs"] = kwargs
             return {"ord_id": "9"}, {"ord_id": "9"}
 
-    monkeypatch.setattr("tools.okx.private_cli.PrivateClient", _SwapClient)
+    monkeypatch.setattr("tools.okx.cli.PrivateClient", _SwapClient)
     code = main(["--allow-orders", "smoke-swap", "--px", "40000", "--margin-usd", "1"])
     assert code == 0
     assert captured["demo"] is False
@@ -369,82 +245,7 @@ def test_cli_live_swap_smoke_requires_opt_in_and_cancels(
     assert payload["cancelled"]["ord_id"] == "9"
 
     transport = FakeTransport()
-    ack = load_fixture("private_order_ack.json")
-    transport.add("/api/v5/trade/order", ack)
-    transport.add("/api/v5/trade/cancel-order", ack)
     live, _clock = _client(transport, demo=False, allow_orders=True, live_trade=True)
-    code = main(
-        [
-            "place",
-            "--inst",
-            "BTC-USDT-SWAP",
-            "--side",
-            "buy",
-            "--sz",
-            "0.01",
-            "--td-mode",
-            "cross",
-            "--ord-type",
-            "limit",
-            "--px",
-            "40000",
-            "--margin-usd",
-            "1",
-        ],
-        client=live,
-    )
-    assert code == 2
-    assert "isolated" in capsys.readouterr().err
-    assert transport.calls == []
-
-    code = main(
-        [
-            "place",
-            "--inst",
-            "BTC-USDT-SWAP",
-            "--side",
-            "buy",
-            "--sz",
-            "1",
-            "--td-mode",
-            "isolated",
-            "--ord-type",
-            "limit",
-            "--px",
-            "40000",
-            "--margin-usd",
-            "1",
-        ],
-        client=live,
-    )
-    assert code == 2
-    assert "BTC-USDT" in capsys.readouterr().err
-    assert transport.calls == []
-
-    code = main(
-        [
-            "place",
-            "--inst",
-            "BTC-USDT-SWAP",
-            "--side",
-            "buy",
-            "--sz",
-            "0.01",
-            "--td-mode",
-            "isolated",
-            "--ord-type",
-            "limit",
-            "--px",
-            "40000",
-            "--margin-usd",
-            "1",
-        ],
-        client=live,
-    )
-    assert code == 2
-    assert "not in the candidate pool" in capsys.readouterr().err
-    assert transport.calls == []
-
     code = main(["--allow-orders", "smoke-swap", "--px", "25000"], client=live)
     assert code == 2
     assert "not a live name allowlist" in capsys.readouterr().err

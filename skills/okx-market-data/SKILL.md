@@ -24,7 +24,7 @@ smokes stay on demo. Isolated set-leverage uses the configured maximum.
 Each live write needs `OKX_LIVE_TRADE=1` plus the go flag, and
 `OKX_READ_ONLY` still wins. The command does not set `OKX_LIVE_TRADE`
 and does not request Withdraw. Names, lots, and caps come from
-`config/okx/`. Do not invent a contract spec or add a name.
+`tools/okx/config/`. Do not invent a contract spec or add a name.
 
 ## Safety stance
 
@@ -46,16 +46,16 @@ and does not request Withdraw. Names, lots, and caps come from
    remains a source tripwire. Do not start a watcher. Do not add a name.
 4. **set-leverage** is the only account write. `POST /api/v5/account/set-leverage`
    with `mgnMode=isolated`, a `*-USDT-SWAP` `instId`, and `lever` from 1 to
-   the configured maximum (`config/okx/risk.json`, currently 5). The
+   the configured maximum (`tools/okx/config/risk.json`, currently 5). The
    tactical path targets isolated leverage 2. Demo uses `OKX_DEMO=1` plus
    the go flag. `cross`, lever above the cap, `ccy`, set-position-mode,
    and set-account-level stay refused.
 
-5. **On-demand commands** (`docs/on-demand-commands.md`) place, cancel,
-   close, and chase pool names. Dry-run is the default. `plan` does not
-   open a private client. `execute --live --confirm send-live` is the only
-   send, and it still does not set `OKX_LIVE_TRADE`. Closes are reduce-only.
-   Chase defaults to a limit and cancels any residual. IOC is optional.
+5. **Orders** go through `python -m tools.okx` (`docs/on-demand-commands.md`):
+   `place`, `cancel`, `close`, `chase`, and `step`. Dry-run is the default.
+   `--live --confirm send-live` is the only send, and it still does not set
+   `OKX_LIVE_TRADE`. Closes are reduce-only. Chase defaults to a limit and
+   cancels any residual. IOC is optional. Config is `tools/okx/config/`.
    The gross 30 / margin 15 / loss 7 caps stay in force. This is not a
    reviewed live pin. Do not point it at the pinned controller's recovery
    file.

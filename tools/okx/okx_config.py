@@ -1,6 +1,6 @@
 """Load OKX operational, trading, and risk settings.
 
-The JSON files under ``config/okx/`` and the candidate-pool YAML are the
+The JSON files under ``tools/okx/config/`` and the candidate-pool YAML are the
 source of truth. This module does not choose a second set of numbers.
 A fingerprint hashes those files. It is not a live-trading pin.
 """
@@ -19,12 +19,9 @@ class ConfigError(ValueError):
     """A config file is missing or does not match the expected shape."""
 
 
-def repo_root() -> Path:
-    return Path(__file__).resolve().parents[2]
-
-
 def default_config_dir() -> Path:
-    return repo_root() / "config" / "okx"
+    """Config shipped next to this package so ``tools/okx`` can be used alone."""
+    return Path(__file__).resolve().parent / "config"
 
 
 @dataclass(frozen=True, slots=True)
@@ -147,8 +144,16 @@ class PoolInstrument:
 
 
 @dataclass(frozen=True, slots=True)
+class PoolGroup:
+    name: str
+    shared_cap: bool
+    tickers: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class CandidatePool:
     instruments: tuple[PoolInstrument, ...]
+    groups: tuple[PoolGroup, ...]
     by_inst_id: Mapping[str, PoolInstrument]
     by_ticker: Mapping[str, PoolInstrument]
 
@@ -247,12 +252,13 @@ def load_controller_book(directory: Path | None = None) -> ControllerBook:
 def load_pool(directory: Path | None = None) -> CandidatePool:
     folder = _dir(directory)
     text = _read_text(folder / "candidate_pool.yaml")
-    instruments = tuple(_parse_pool(text))
-    if len(instruments) != len({row.okx_inst_id for row in instruments}):
+    instruments, groups = _parse_pool(text)
+    rows = tuple(instruments)
+    if len(rows) != len({row.okx_inst_id for row in rows}):
         raise ConfigError("candidate pool repeats an instrument")
-    by_inst = {row.okx_inst_id: row for row in instruments}
-    by_ticker = {row.ticker: row for row in instruments}
-    return CandidatePool(instruments=instruments, by_inst_id=by_inst, by_ticker=by_ticker)
+    by_inst = {row.okx_inst_id: row for row in rows}
+    by_ticker = {row.ticker: row for row in rows}
+    return CandidatePool(instruments=rows, groups=tuple(groups), by_inst_id=by_inst, by_ticker=by_ticker)
 
 
 def config_fingerprint(directory: Path | None = None) -> str:
@@ -293,9 +299,11 @@ def _instrument_dict(row: PoolInstrument) -> dict[str, object]:
     }
 
 
-def _parse_pool(text: str) -> list[PoolInstrument]:
+def _parse_pool(text: str) -> tuple[list[PoolInstrument], list[PoolGroup]]:
     instruments: list[dict[str, str]] = []
+    groups: dict[str, dict[str, object]] = {}
     current: dict[str, str] | None = None
+    current_group: str | None = None
     section: str | None = None
     for raw in text.splitlines():
         if not raw.strip() or raw.strip().startswith("#"):
@@ -304,9 +312,25 @@ def _parse_pool(text: str) -> list[PoolInstrument]:
         content = raw.strip()
         if indent == 0 and content.endswith(":"):
             section = content[:-1]
+            current_group = None
             if current is not None:
                 instruments.append(current)
                 current = None
+            continue
+        if section == "groups":
+            if indent == 2 and content.endswith(":"):
+                current_group = content[:-1]
+                groups[current_group] = {"shared_cap": False, "tickers": []}
+                continue
+            if current_group is None or indent < 4 or ":" not in content:
+                continue
+            key, value = content.split(":", 1)
+            key = key.strip()
+            value = value.strip()
+            if key == "shared_cap":
+                groups[current_group]["shared_cap"] = value.lower() == "true"
+            elif key == "tickers":
+                groups[current_group]["tickers"] = _bracket(value)
             continue
         if section != "instruments":
             continue
@@ -323,7 +347,11 @@ def _parse_pool(text: str) -> list[PoolInstrument]:
         instruments.append(current)
     if not instruments:
         raise ConfigError("candidate pool has no instruments")
-    return [_pool_row(row) for row in instruments]
+    parsed_groups = [
+        PoolGroup(name=name, shared_cap=bool(spec["shared_cap"]), tickers=tuple(str(item) for item in spec["tickers"]))
+        for name, spec in groups.items()
+    ]
+    return [_pool_row(row) for row in instruments], parsed_groups
 
 
 def _pool_row(row: Mapping[str, str]) -> PoolInstrument:

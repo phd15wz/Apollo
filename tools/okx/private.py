@@ -684,7 +684,7 @@ class PrivateClient:
         """Place the demo BTC-USDT cash limit and cancel it on this client.
 
         Live refuses. BTC is not a live name allowlist. The shape comes from
-        ``config/okx/demo_smoke.json``. The cancel runs before return.
+        ``tools/okx/config/demo_smoke.json``. The cancel runs before return.
         """
         shape = load_demo_smoke().cash
         self._guards.assert_orders_enabled()
@@ -715,7 +715,7 @@ class PrivateClient:
     ) -> tuple[OrderAck, OrderAck]:
         """Place the demo BTC-USDT-SWAP resting limit and cancel it.
 
-        Live refuses. The shape comes from ``config/okx/demo_smoke.json``.
+        Live refuses. The shape comes from ``tools/okx/config/demo_smoke.json``.
         Demo ``place_order`` can still send other instruments. The cancel
         runs before return.
         """

@@ -1,6 +1,6 @@
 """Temporary policy for the selected-book controller.
 
-Numbers and the controller's leg table are loaded from ``config/okx``.
+Numbers and the controller's leg table are loaded from ``tools/okx/config``.
 That table is not a live name allowlist. The candidate pool admits names.
 Nothing here chooses a leg-stop distance, a slippage cap, or a fee rate.
 Missing policy inputs block arming. ``LIVE_CLEARANCE`` stays false.
