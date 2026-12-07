@@ -216,7 +216,7 @@ def net_pnl(
     bills: Sequence[BillInput],
     baseline_ms: int,
 ):
-    """Plan pnl. The arithmetic lives in ``account_ledger``; the trigger is 7 USDT."""
+    """Plan pnl. The arithmetic lives in ``account_ledger``; the trigger is the configured USDT amount."""
     return _ledger_net_pnl(
         inst_ids=frozenset(PILOT_LEG),
         unrealized_by_inst=unrealized_by_inst,

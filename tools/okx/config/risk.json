@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "gross_cap_usdt": "30",
-  "initial_margin_cap_usdt": "15",
-  "net_loss_trigger_usdt": "7",
+  "gross_cap_usdt": "50",
+  "initial_margin_cap_usdt": "25",
+  "net_loss_trigger_usdt": "15",
   "name_margin_cap_usd": "10",
   "risk_gate_size_fraction": "0.5",
   "leverage": "2",

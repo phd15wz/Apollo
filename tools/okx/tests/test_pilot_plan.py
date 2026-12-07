@@ -299,18 +299,18 @@ def test_caps_boundary_and_loss_trigger_include_fee_and_funding_sign() -> None:
         ("MU-USDT-SWAP", Decimal("100"), Decimal("1")),
         ("LITE-USDT-SWAP", Decimal("100"), Decimal("1")),
         ("COHR-USDT-SWAP", Decimal("100"), Decimal("1")),
-        ("QQQ-USDT-SWAP", Decimal("2600"), Decimal("1")),
+        ("QQQ-USDT-SWAP", Decimal("4600"), Decimal("1")),
     )
     exact_gross, exact_margin, _ = portfolio_amounts(boundary)
-    assert exact_gross == Decimal("30")
-    assert exact_margin == Decimal("15")
+    assert exact_gross == Decimal("50")
+    assert exact_margin == Decimal("25")
     assert cap_problems(exact_gross, exact_margin) == ()
     over = portfolio_amounts(
         (
             ("MU-USDT-SWAP", Decimal("100"), Decimal("1")),
             ("LITE-USDT-SWAP", Decimal("100"), Decimal("1")),
             ("COHR-USDT-SWAP", Decimal("100"), Decimal("1")),
-            ("QQQ-USDT-SWAP", Decimal("2600.02"), Decimal("1")),
+            ("QQQ-USDT-SWAP", Decimal("4600.02"), Decimal("1")),
         )
     )
     assert cap_problems(over[0], over[1])
@@ -330,10 +330,10 @@ def test_caps_boundary_and_loss_trigger_include_fee_and_funding_sign() -> None:
     assert doubled.net == Decimal("-2")
     with_fee = net_pnl(
         unrealized_by_inst={},
-        bills=(bill("b1", "2", "-6.9", "-0.1"),),
+        bills=(bill("b1", "2", "-14.9", "-0.1"),),
         baseline_ms=0,
     )
-    assert with_fee.net == Decimal("-7")
+    assert with_fee.net == Decimal("-15")
     assert with_fee.trigger_hit is True
     funding_in = net_pnl(unrealized_by_inst={}, bills=(bill("f", "8", "0.4"),), baseline_ms=0)
     funding_out = net_pnl(unrealized_by_inst={}, bills=(bill("f", "8", "-0.4"),), baseline_ms=0)
@@ -341,15 +341,15 @@ def test_caps_boundary_and_loss_trigger_include_fee_and_funding_sign() -> None:
     assert funding_out.net == Decimal("-0.4")
     before = net_pnl(unrealized_by_inst={}, bills=(bill("old", "2", "-9", ts=1),), baseline_ms=5)
     assert before.net == Decimal("0")
-    exact = net_pnl(unrealized_by_inst={}, bills=(bill("b", "2", "-7"),), baseline_ms=0)
+    exact = net_pnl(unrealized_by_inst={}, bills=(bill("b", "2", "-15"),), baseline_ms=0)
     assert exact.trigger_hit is True
-    just_above = net_pnl(unrealized_by_inst={}, bills=(bill("b", "2", "-6.99"),), baseline_ms=0)
+    just_above = net_pnl(unrealized_by_inst={}, bills=(bill("b", "2", "-14.99"),), baseline_ms=0)
     assert just_above.trigger_hit is False
     with pytest.raises(PnlInputError):
         net_pnl(unrealized_by_inst={}, bills=(bill("x", "7", "-1"),), baseline_ms=0)
     with pytest.raises(PnlInputError):
         net_pnl(unrealized_by_inst={}, bills=(bill("x", "8", "-1", "-0.01"),), baseline_ms=0)
-    assert NET_LOSS_TRIGGER_USDT == Decimal("7")
+    assert NET_LOSS_TRIGGER_USDT == Decimal("15")
 
 
 def test_each_leg_can_be_liquidated_before_the_portfolio_trigger(tmp_path: Path) -> None:
@@ -364,7 +364,7 @@ def test_each_leg_can_be_liquidated_before_the_portfolio_trigger(tmp_path: Path)
             taker_signed=Decimal("-0.001"),
             distance_fraction=Decimal("0.25"),
         )
-        assert loss < Decimal("7")
+        assert loss < NET_LOSS_TRIGGER_USDT
     with pytest.raises(PilotBlocked):
         PilotController.create(
             tmp_path / "audit.json",
@@ -606,11 +606,11 @@ def test_portfolio_trigger_and_leg_stop_flatten_every_open_leg(tmp_path: Path) -
     controller, book, entered = _go(tmp_path)
     assert entered.phase == "monitoring"
     for inst in MARKS:
-        book.state[inst]["upl"] = Decimal("-1.75")
+        book.state[inst]["upl"] = Decimal("-3.75")
     book.now = NOW + 1_000
     triggered = controller.step(book, NOW + 1_000)
     assert triggered.phase == "flat"
-    assert " -7 " in f" {triggered.reason} " or "-7" in triggered.reason
+    assert " -15 " in f" {triggered.reason} " or "-15" in triggered.reason
     assert {row.inst_id for row in _closes(book)} == set(MARKS)
     assert all(row.reduce_only for row in _closes(book))
 
@@ -726,7 +726,7 @@ def test_close_failures_persist_and_then_send_nothing(tmp_path: Path) -> None:
     path = tmp_path / "audit.json"
     controller, book, _entered = _go(path.parent, book, max_close_attempts=2)
     for inst in MARKS:
-        book.state[inst]["upl"] = Decimal("-2")
+        book.state[inst]["upl"] = Decimal("-4")
     book.now = NOW + 1_000
     failed = controller.step(book, NOW + 1_000)
     assert failed.phase == "escalated"
@@ -748,7 +748,7 @@ def test_oversized_leg_does_not_block_the_other_closes(tmp_path: Path) -> None:
     path = tmp_path / "audit.json"
     controller, book, _entered = _go(tmp_path)
     book.state["MU-USDT-SWAP"]["pos"] = Decimal("0.05")
-    book.state["MU-USDT-SWAP"]["upl"] = Decimal("-7")
+    book.state["MU-USDT-SWAP"]["upl"] = Decimal("-15")
     _fresh_marks(book, NOW + 1_000)
     result = controller.step(book, book.now)
     assert "larger than the plan" in result.reason
@@ -777,7 +777,7 @@ def test_oversized_leg_does_not_block_the_other_closes(tmp_path: Path) -> None:
 def test_dust_leg_does_not_block_the_other_closes(tmp_path: Path) -> None:
     controller, book, _entered = _go(tmp_path)
     book.state["MU-USDT-SWAP"]["pos"] = Decimal("0.005")
-    book.state["MU-USDT-SWAP"]["upl"] = Decimal("-7")
+    book.state["MU-USDT-SWAP"]["upl"] = Decimal("-15")
     _fresh_marks(book, NOW + 1_000)
     result = controller.step(book, book.now)
     assert "below the lot" in result.reason
@@ -798,7 +798,7 @@ def test_stale_quote_does_not_block_fresh_legs(tmp_path: Path) -> None:
     path = tmp_path / "audit.json"
     controller, book, _entered = _go(tmp_path)
     for inst in MARKS:
-        book.state[inst]["upl"] = Decimal("-1.75")
+        book.state[inst]["upl"] = Decimal("-3.75")
     _fresh_marks(book, NOW + 1_000)
     book.mark_ts["MU-USDT-SWAP"] = NOW - 20_000
     result = controller.step(book, book.now)
@@ -825,7 +825,7 @@ def test_unknown_order_does_not_block_other_closes_or_get_duplicated(tmp_path: P
     path = tmp_path / "audit.json"
     controller, book, _entered = _go(tmp_path)
     for inst in MARKS:
-        book.state[inst]["upl"] = Decimal("-1.75")
+        book.state[inst]["upl"] = Decimal("-3.75")
     book.foreign.append(OrderSnap("QQQ-USDT-SWAP", "EXT999", "sell", Decimal("0.01"), Decimal("0"), "live", NOW))
     _fresh_marks(book, NOW + 1_000)
     result = controller.step(book, book.now)
@@ -855,7 +855,7 @@ def test_next_check_and_restart_finish_valid_legs_without_a_duplicate(tmp_path: 
     path = tmp_path / "audit.json"
     controller, book, _entered = _go(tmp_path)
     book.state["MU-USDT-SWAP"]["pos"] = Decimal("0.05")
-    book.state["MU-USDT-SWAP"]["upl"] = Decimal("-7")
+    book.state["MU-USDT-SWAP"]["upl"] = Decimal("-15")
     book.close_failures = 1
     _fresh_marks(book, NOW + 1_000)
     first = controller.step(book, book.now)
@@ -937,13 +937,13 @@ def test_fifteen_minute_gap_does_not_flatten_by_itself(tmp_path: Path) -> None:
     assert waited.phase == "monitoring"
     assert _closes(book) == []
     for inst in MARKS:
-        book.state[inst]["upl"] = Decimal("-1.75")
+        book.state[inst]["upl"] = Decimal("-3.75")
     book.now += 15 * 60 * 1000
     for inst in MARKS:
         book.mark_ts[inst] = book.now
     triggered = controller.step(book, book.now)
     assert triggered.phase == "flat"
-    assert "-7" in triggered.reason
+    assert "-15" in triggered.reason
 
 
 def test_scenarios_do_not_open_sockets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -67,10 +67,10 @@ SIDES = {
     "QQQ-USDT-SWAP": "sell",
 }
 PIN_POLICY_FINGERPRINT = "cbbed1990f3c739f"
-# dddd939's venue-age check lives in pilot_control.py. This change does not
-# edit that file, the book, or the audit module.
+# dddd939's venue-age check still lives in pilot_control.py. The only later
+# edit there is the exit sentence, which names the configured loss trigger.
 PIN_SHA256 = {
-    "tools/okx/pilot_control.py": "f932a1ad26e01478d4ca35a49d87601d2f62833b277aa93b67155affb7cf40e4",
+    "tools/okx/pilot_control.py": "6408d495d6d722fae38560e99f5499f73ba1a2aed4e026a518e2c67318c66fa8",
     "tools/okx/pilot_book.py": "672f9d6ef13a7a188ea2ddd6d6e446e0b7f584b0d10f926a744c9adcb3ba55b1",
     "tools/okx/pilot_audit.py": "e656354495c5716b98d7847d422b632c2167eb6928bac5647dc55d44a43f888d",
 }
@@ -217,9 +217,9 @@ def _closes(orders: tuple[PlannedOrder, ...]) -> list[PlannedOrder]:
 
 
 def test_binding_file_matches_the_pinned_caps_and_the_pin_fingerprint_is_unchanged() -> None:
-    assert GROSS_CAP_USDT == Decimal("30")
-    assert INITIAL_MARGIN_CAP_USDT == Decimal("15")
-    assert NET_LOSS_TRIGGER_USDT == Decimal("7")
+    assert GROSS_CAP_USDT == Decimal("50")
+    assert INITIAL_MARGIN_CAP_USDT == Decimal("25")
+    assert NET_LOSS_TRIGGER_USDT == Decimal("15")
     assert PLAN_ID == "2026-11-19-mu-lite-cohr-qqq"
     assert policy_fingerprint(PilotPolicy()) == PIN_POLICY_FINGERPRINT
     assert load_binding() == binding_fingerprint()
@@ -350,16 +350,16 @@ def test_read_only_permission_does_not_send(tmp_path: Path) -> None:
 
 
 def test_trigger_and_leg_stop_flatten_every_open_leg_and_block_a_new_place() -> None:
-    triggered = build_plan(_command("step"), _open_view(upl={inst: Decimal("-1.75") for inst in MARKS}))
-    assert triggered.safety_reason is not None and "-7" in triggered.safety_reason
+    triggered = build_plan(_command("step"), _open_view(upl={inst: Decimal("-3.75") for inst in MARKS}))
+    assert triggered.safety_reason is not None and "-15" in triggered.safety_reason
     assert {row.inst_id for row in _closes(triggered.orders)} == set(MARKS)
     assert all(row.reduce_only is True for row in _closes(triggered.orders))
-    held = build_plan(_command("step"), _open_view(upl={"MU-USDT-SWAP": Decimal("-6.999")}))
+    held = build_plan(_command("step"), _open_view(upl={"MU-USDT-SWAP": Decimal("-14.999")}))
     assert held.orders == ()
     assert held.safety_reason is None
     blocked = build_plan(
         _command("place", legs=(("MU-USDT-SWAP", "buy", "0.01"),)),
-        _open_view(upl={inst: Decimal("-1.75") for inst in MARKS}),
+        _open_view(upl={inst: Decimal("-3.75") for inst in MARKS}),
     )
     assert blocked.accepted is False
     assert blocked.orders == ()
@@ -410,11 +410,11 @@ def test_incomplete_ledger_is_not_treated_as_zero() -> None:
 def test_dust_and_oversized_legs_are_not_rounded_or_closed_larger() -> None:
     positions = []
     for inst in MARKS:
-        row = _position(inst, MARKS[inst], Decimal("-1.75"))
+        row = _position(inst, MARKS[inst], Decimal("-3.75"))
         if inst == "MU-USDT-SWAP":
-            row = PositionSnap(inst, "net", Decimal("0.001"), MARKS[inst], Decimal("-1.75"), Decimal("100"), "isolated", NOW)
+            row = PositionSnap(inst, "net", Decimal("0.001"), MARKS[inst], Decimal("-3.75"), Decimal("100"), "isolated", NOW)
         if inst == "LITE-USDT-SWAP":
-            row = PositionSnap(inst, "net", Decimal("0.05"), MARKS[inst], Decimal("-1.75"), Decimal("100"), "isolated", NOW)
+            row = PositionSnap(inst, "net", Decimal("0.05"), MARKS[inst], Decimal("-3.75"), Decimal("100"), "isolated", NOW)
         positions.append(row)
     result = build_plan(_command("step"), _view(positions=tuple(positions)))
     closed = {row.inst_id for row in _closes(result.orders)}
@@ -480,7 +480,7 @@ def test_a_failed_leg_stops_the_rest_of_the_basket(tmp_path: Path) -> None:
 
 def test_exhausted_step_does_not_send_but_an_owner_close_still_can(tmp_path: Path) -> None:
     state = RuntimeState(close_attempts=3, phase="escalated", baseline_ms=NOW)
-    view = _open_view(upl={inst: Decimal("-1.75") for inst in MARKS})
+    view = _open_view(upl={inst: Decimal("-3.75") for inst in MARKS})
     stepped = build_plan(_command("step"), view, state)
     assert stepped.sendable is False
     assert _closes(stepped.orders)

@@ -56,7 +56,7 @@ and does not request Withdraw. Names, lots, and caps come from
    `--live --confirm send-live` is the only send, and it still does not set
    `OKX_LIVE_TRADE`. Closes are reduce-only. Chase defaults to a limit and
    cancels any residual. IOC is optional. Config is `tools/okx/config/`.
-   The gross 30 / margin 15 / loss 7 caps stay in force. This is not a
+   The gross 50 / margin 25 / loss 15 caps stay in force. This is not a
    reviewed live pin. Do not point it at the pinned controller's recovery
    file.
 

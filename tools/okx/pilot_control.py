@@ -30,6 +30,7 @@ from tools.okx.pilot_policy import (
     cap_problems,
     commission_rate,
     isolated_loss_to_liq,
+    NET_LOSS_TRIGGER_USDT,
     net_pnl,
     policy_fingerprint,
     policy_problems,
@@ -380,7 +381,7 @@ class PilotController:
         if breakdown.saw_liquidation:
             return "exchange liquidation or ADL bill; remaining legs are unwound"
         if breakdown.trigger_hit:
-            return "combined net pnl reached the -7 USDT exit trigger"
+            return f"combined net pnl reached the -{NET_LOSS_TRIGGER_USDT} USDT exit trigger"
         for inst_id, signed in exposed.items():
             if signed == 0:
                 continue

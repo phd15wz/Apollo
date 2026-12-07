@@ -5,7 +5,7 @@ risk plan is not permission to arm or enter. Nothing here starts a
 daemon, a cron job, or an order.
 
 Checks are an operator call about every 15 minutes. The book is not
-watched between those calls. A leg can liquidate, and the 7 USDT trigger
+watched between those calls. A leg can liquidate, and the 15 USDT trigger
 is not evaluated, during the gap. This process does not schedule the
 call and does not guarantee that a check happens at 15 minutes or at any
 other time. A late call is not itself a flatten. The check uses the data
@@ -43,9 +43,9 @@ The controller book is isolated, 2x, and not resized:
 - LONG `COHR-USDT-SWAP` 0.02
 - SHORT `QQQ-USDT-SWAP` 0.01
 
-Caps: gross at most 30 USDT, initial margin at most 15 USDT. The exit
-trigger is combined net loss at or past 7 USDT from the arm baseline.
-That 7 is a trigger, not a guaranteed maximum loss. Margin is not loss.
+Caps: gross at most 50 USDT, initial margin at most 25 USDT. The exit
+trigger is combined net loss at or past 15 USDT from the arm baseline.
+That 15 is a trigger, not a guaranteed maximum loss. Margin is not loss.
 At the recorded Nov 19 06:22 PT public quotes the book was about 24.5554
 gross, 12.2777 initial margin, and 11.0882 net long. Those numbers are
 an observation, not a size target.
@@ -63,10 +63,10 @@ progress.
 
 The synthetic suite covers one-leg entry failure, a partial fill, an IOC
 that rests and fills on cancel, a limit that rests too long, a delayed
-fill, restart without a second entry, the -7 trigger, a leg stop on all
+fill, restart without a second entry, the -15 trigger, a leg stop on all
 open legs, funding sign and fees in the pure PnL function, the
 realized/unrealized handoff, unknown pending orders, missing tier, fee,
-and leverage, a gross above 30, a stale mark, a zero mark on that leg,
+and leverage, a gross above 50, a stale mark, a zero mark on that leg,
 close-attempt exhaustion, an oversized position, and `enter` without
 `send_orders`. None of those calls leave the process.
 

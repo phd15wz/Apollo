@@ -6,7 +6,7 @@ not a reviewed live pin and it is not live clearance. It does not start the
 Withdraw permission.
 
 Config lives in `tools/okx/config/`. The candidate pool is the only name source.
-Caps stay gross 30 USDT, initial margin 15 USDT, net-loss trigger 7 USDT,
+Caps stay gross 50 USDT, initial margin 25 USDT, net-loss trigger 15 USDT,
 name margin 10 USD, isolated, leverage 2. The fingerprint is a hash of
 those files, not a duplicate of the constants in Python.
 
@@ -116,14 +116,14 @@ that step. API keys must not include Withdraw.
 
 ## Safety that stays in force
 
-- Combined net loss at or past 7 USDT blocks a new place. `step` then plans
-  a reduce-only flatten. The 7 is a trigger, not a guaranteed maximum loss.
+- Combined net loss at or past 15 USDT blocks a new place. `step` then plans
+  a reduce-only flatten. The 15 is a trigger, not a guaranteed maximum loss.
 - A leg stop uses the operator's fraction of the entry-to-liquidation gap.
   Config records the method and does not choose the fraction.
 - An incomplete ledger is not treated as zero.
 - A clock gap, including the 900-second PnL watch period, does not flatten
   by itself and does not start a process.
-- Gross above 30 USDT, initial margin above 15 USDT, or the 10 USD name
+- Gross above 50 USDT, initial margin above 25 USDT, or the 10 USD name
   cap (and a shared group cap) refuses the place.
 - One working order at a time. An uncertain cancel does not get a
   replacement. Chase cannot become a market order.

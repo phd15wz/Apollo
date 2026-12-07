@@ -6,7 +6,7 @@ repository root.
 
 | File | What it holds |
 | --- | --- |
-| `risk.json` | Gross cap 30 USDT, initial margin cap 15 USDT, net-loss trigger 7 USDT, name margin cap 10 USD, gate fraction, isolated leverage 2, set-leverage ceiling, standing lot step, settle currency |
+| `risk.json` | Gross cap 50 USDT, initial margin cap 25 USDT, net-loss trigger 15 USDT, name margin cap 10 USD, gate fraction, isolated leverage 2, set-leverage ceiling, standing lot step, settle currency |
 | `trading.json` | Default order type `limit`, close order type `ioc`, live order types, slippage ceiling, chase seconds, stop-loss spec |
 | `operations.json` | Max input age, intended check interval, PnL watch period in seconds, client-order prefix, plan ids, live confirm token |
 | `demo_smoke.json` | Demo-only BTC smoke shapes. `live_allowed` is false |
