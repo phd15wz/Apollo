@@ -32,9 +32,55 @@ python3 -m pip install -r requirements.txt
 python3 -m pytest tools/okx/tests -q
 python3 -m tools.okx balance
 python3 -m tools.okx place --help
+python3 -m tools.okx.gui
 ```
 
-`python -m tools.okx` is the only command line. `place`, `cancel`, `close`,
+## OKX Basket Dashboard
+
+Local board for the official book. It listens on `127.0.0.1` only and opens
+the browser. It does not set `OKX_LIVE_TRADE` and it does not request Withdraw.
+
+```bash
+python3 -m tools.okx.gui
+python3 -m tools.okx.gui --port 8765 --no-browser
+```
+
+Keys stay in the environment (`OKX_API_KEY`, `OKX_API_SECRET`,
+`OKX_API_PASSPHRASE`, or the aliases in the keys table). If they are missing,
+the page stays up as a disconnected dry-run and names the missing variables.
+There is no key field on the page.
+
+`current_price` is the OKX last. The first paint is `PublicClient.tickers`.
+One public `tickers` WebSocket then keeps those lasts moving. There is no
+order-book channel. If that socket drops, the board reads REST lasts again
+and the stream reconnects. The socket is display-only. Place and close do
+not open a WebSocket.
+
+Notional, margin, leverage, and unrealized PnL come from the account read
+and official mark prices (`PublicClient.mark_price`). The cap monitor on
+the page shows the gross, initial-margin, net-loss, and name-margin limits
+from `tools/okx/config/risk.json`, the configured isolated leverage, and the
+current notional, margin, and PnL from those marks. It does not use the last
+price. Marks, positions, and balance refresh on open, after a preview, and
+on `intended_check_interval_ms` from `tools/okx/config/operations.json`.
+That refresh does not start the 15-minute monitor.
+
+The candidate pool is the only name list. Blank `target_shares` means
+unchanged. `0` flattens that name. Each row has an order type: IOC (the
+default), LMT, or CHS. IOC is a protected immediate-or-cancel from the
+official mark and the configured slippage cap, not a market order. LMT
+requires an order price on that row or the preview is refused. CHS uses the
+existing chase path: the time prefills from `default_chase_seconds`, a blank
+time uses that default, and the ceiling and minimum reprice interval come
+from `trading.json`. Place Orders previews the whole basket and does not
+send. A live send still needs `OKX_LIVE_TRADE` already set and the confirm
+token from `operations.json` (`send-live`). There is no market-order path.
+
+No extra install beyond the repo requirements. The live last-price socket
+uses the optional `websockets` package already documented for the public
+stream. Without it, lasts stay on REST.
+
+`python -m tools.okx` is the trading command line. `place`, `cancel`, `close`,
 `chase`, and `step` are dry-run unless `--live --confirm send-live`.
 Settings are in `tools/okx/config/`.
 

@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OKX Basket Dashboard</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090a0d;
+      --bg-raise: #101216;
+      --card: #14171d;
+      --card-2: #1b1f27;
+      --line: rgba(255, 255, 255, 0.08);
+      --line-strong: rgba(255, 255, 255, 0.14);
+      --ink: #f5f5f4;
+      --muted: #a1a1aa;
+      --faint: #71717a;
+      --dry: #f5c16c;
+      --dry-bg: rgba(245, 193, 108, 0.12);
+      --ok: #86efac;
+      --ok-bg: rgba(134, 239, 172, 0.12);
+      --live: #93c5fd;
+      --live-bg: rgba(147, 197, 253, 0.12);
+      --down: #fda4af;
+      --down-bg: rgba(253, 164, 175, 0.12);
+      --near: #fdba74;
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font: 0.95rem/1.5 ui-sans-serif, system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(900px 420px at 12% -10%, rgba(147, 197, 253, 0.08), transparent 55%),
+        radial-gradient(700px 380px at 100% 0%, rgba(245, 193, 108, 0.06), transparent 50%),
+        var(--bg);
+    }
+    header, main { width: min(1180px, calc(100% - 3rem)); margin: 0 auto; }
+    header { padding: 2.2rem 0 0.4rem; }
+    main { padding: 0.6rem 0 3rem; }
+    .eyebrow {
+      margin: 0 0 0.4rem;
+      color: var(--faint);
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-size: 2rem;
+      font-weight: 560;
+      letter-spacing: -0.035em;
+    }
+    h2 { margin: 0; font-size: 1.05rem; font-weight: 560; letter-spacing: -0.02em; }
+    .status { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+    .pill {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0.28rem 0.75rem;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      font-size: 0.78rem;
+      letter-spacing: 0.01em;
+    }
+    .pill.dry { color: var(--dry); background: var(--dry-bg); border-color: transparent; }
+    .pill.ok { color: var(--ok); background: var(--ok-bg); border-color: transparent; }
+    .pill.live { color: var(--live); background: var(--live-bg); border-color: transparent; }
+    .banner {
+      margin-top: 1rem;
+      padding: 0.75rem 0.95rem;
+      color: var(--dry);
+      background: var(--dry-bg);
+      border-radius: 0.85rem;
+    }
+    .error { color: var(--down); background: var(--down-bg); }
+    .panel {
+      margin-top: 1.15rem;
+      padding: 1.25rem 1.3rem 1.35rem;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 28%), var(--card);
+      border: 1px solid var(--line);
+      border-radius: 1.15rem;
+      box-shadow: var(--shadow);
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      align-items: baseline;
+      margin-bottom: 1rem;
+    }
+    .kicker, .note { color: var(--muted); }
+    .note { font-size: 0.82rem; margin: 0.85rem 0 0; }
+    #monitor-status { font-size: 0.85rem; }
+    .leverage-chip {
+      color: var(--ink);
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.78rem;
+    }
+    .meter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+    }
+    .meter {
+      padding: 0.9rem 0.95rem 1rem;
+      background: var(--bg-raise);
+      border: 1px solid var(--line);
+      border-radius: 0.95rem;
+    }
+    .meter header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.7rem; }
+    .meter .kicker { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
+    .pct { font-variant-numeric: tabular-nums; font-size: 0.85rem; color: var(--ink); }
+    .meter-track {
+      height: 0.38rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+    .meter-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: #d6d3d1;
+    }
+    .meter[data-level="near"] .meter-fill { background: var(--near); }
+    .meter[data-level="over"] .meter-fill { background: var(--down); }
+    .meter[data-level="near"] .pct { color: var(--near); }
+    .meter[data-level="over"] .pct { color: var(--down); }
+    .meter-figures { margin: 0.7rem 0 0; font-variant-numeric: tabular-nums; }
+    .meter-figures strong { font-size: 1.25rem; font-weight: 560; letter-spacing: -0.03em; }
+    .meter-figures span { color: var(--muted); font-size: 0.8rem; }
+    .stat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.75rem; }
+    .stat {
+      padding: 0.85rem 0.9rem;
+      background: var(--bg-raise);
+      border: 1px solid var(--line);
+      border-radius: 0.9rem;
+    }
+    .stat .kicker { display: block; margin-bottom: 0.35rem; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
+    .stat strong { font-size: 1.15rem; font-weight: 560; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+    .table-wrap {
+      max-height: 34rem;
+      overflow-x: hidden;
+      overflow-y: auto;
+      border: 1px solid var(--line);
+      border-radius: 0.95rem;
+      background: var(--bg-raise);
+    }
+    table { width: 100%; border-collapse: collapse; }
+    table.fit { table-layout: fixed; }
+    th, td {
+      padding: 0.55rem 0.4rem;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    table.fit th, table.fit td {
+      padding: 0.48rem 0.28rem;
+      font-size: 0.78rem;
+      overflow: hidden;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #1a1e26;
+      color: var(--faint);
+      font-size: 0.62rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      line-height: 1.25;
+      text-transform: uppercase;
+      white-space: normal;
+    }
+    tbody tr:hover td { background: rgba(255, 255, 255, 0.025); }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    td.clip { text-overflow: ellipsis; }
+    td.up { color: var(--ok); }
+    td.down, .meter-figures strong.down { color: var(--down); }
+    .meter-figures strong.up { color: var(--ok); }
+    input[data-target], input[data-price], input[data-chase], select[data-order-type] {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      font: inherit;
+      font-size: 0.75rem;
+      color: var(--ink);
+      padding: 0.28rem 0.3rem;
+      background: #0c0e12;
+      border: 1px solid var(--line-strong);
+      border-radius: 0.55rem;
+    }
+    input::placeholder { color: var(--faint); }
+    table.hide-price .col-price, table.hide-chase .col-chase { display: none; }
+    .actions { display: flex; gap: 0.65rem; margin: 1rem 0 0; }
+    button {
+      font: inherit;
+      padding: 0.55rem 0.95rem;
+      border-radius: 0.7rem;
+      border: 1px solid transparent;
+      background: var(--ink);
+      color: #111;
+      cursor: pointer;
+    }
+    button.secondary { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+    #preview[hidden] { display: none; }
+    ul { margin: 0.5rem 0 0; padding-left: 1.1rem; color: var(--muted); }
+    @media (max-width: 60rem) {
+      header, main { width: min(100% - 1.5rem, 1180px); }
+      .meter-grid, .stat-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 40rem) {
+      .meter-grid, .stat-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="eyebrow">Apollo · official book</p>
+    <h1>OKX Basket Dashboard</h1>
+    <div class="status">
+      <span class="pill dry" id="mode-pill">Dry-run</span>
+      <span class="pill" id="conn-pill">Account unread</span>
+      <span class="pill" id="price-pill">Last price unread</span>
+    </div>
+    <div class="banner" id="banner">Place Orders previews the batch and does not send.</div>
+    <div class="banner error" id="error" hidden></div>
+  </header>
+  <main>
+    <section class="panel" id="cap-monitor" aria-label="Cap monitor">
+      <div class="panel-head">
+        <div>
+          <h2>Cap monitor</h2>
+          <p class="note" id="monitor-status" style="margin-top:0.3rem">Waiting for official marks.</p>
+        </div>
+        <span class="leverage-chip" id="cap-leverage">—</span>
+      </div>
+      <div class="meter-grid">
+        <article class="meter" data-level="idle">
+          <header><span class="kicker">Gross</span><span class="pct" id="gross-pct">—</span></header>
+          <div class="meter-track"><div class="meter-fill" id="gross-fill"></div></div>
+          <p class="meter-figures"><strong id="now-notional">—</strong> <span>of <span id="cap-gross">—</span></span></p>
+        </article>
+        <article class="meter" data-level="idle">
+          <header><span class="kicker">Initial margin</span><span class="pct" id="margin-pct">—</span></header>
+          <div class="meter-track"><div class="meter-fill" id="margin-fill"></div></div>
+          <p class="meter-figures"><strong id="now-margin">—</strong> <span>of <span id="cap-margin">—</span></span></p>
+        </article>
+        <article class="meter" data-level="idle">
+          <header><span class="kicker">Net loss</span><span class="pct" id="loss-pct">—</span></header>
+          <div class="meter-track"><div class="meter-fill" id="loss-fill"></div></div>
+          <p class="meter-figures"><strong id="now-pnl">—</strong> <span>trigger <span id="cap-loss">—</span></span></p>
+        </article>
+        <article class="meter" data-level="idle">
+          <header><span class="kicker">Name margin</span><span class="pct" id="name-pct">—</span></header>
+          <div class="meter-track"><div class="meter-fill" id="name-fill"></div></div>
+          <p class="meter-figures"><strong id="now-name">—</strong> <span>cap <span id="cap-name">—</span></span></p>
+        </article>
+      </div>
+      <p class="note" id="name-note">Limits come from the OKX config. Current notional and margin use official marks at the configured leverage. PnL is the account unrealized total. Last price does not move this block.</p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Cash</h2></div>
+      <div id="cash" class="stat-grid">Waiting for the account read.</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Holdings</h2></div>
+      <div class="table-wrap">
+        <table class="fit" id="holdings-table">
+          <thead>
+            <tr>
+              <th>Symbol</th>
+              <th>Side</th>
+              <th class="num">Shares</th>
+              <th class="num">Mark Price</th>
+              <th class="num">Notional</th>
+              <th class="num">Unrealized PnL</th>
+              <th class="num">Margin</th>
+              <th class="num">Leverage</th>
+              <th>Margin Mode</th>
+              <th class="num">Liquidation</th>
+              <th class="num">Average</th>
+            </tr>
+          </thead>
+          <tbody id="holdings"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Candidate pool</h2></div>
+      <p class="note">Blank target shares means unchanged. 0 flattens that name. IOC is the default. LMT needs an order price. CHS uses the configured chase time when that field is blank.</p>
+      <div class="table-wrap" id="pool-wrap">
+        <table id="pool-table" class="fit hide-price hide-chase">
+          <thead>
+            <tr>
+              <th>Symbol</th>
+              <th class="clip">Name</th>
+              <th class="num">Current Price</th>
+              <th class="num">Current Shares</th>
+              <th class="num">Current Notional</th>
+              <th class="num">Unrealized PnL</th>
+              <th>Target Shares</th>
+              <th>Order Type</th>
+              <th class="col-price">Order Price</th>
+              <th class="col-chase">Chase Time</th>
+            </tr>
+          </thead>
+          <tbody id="pool"></tbody>
+        </table>
+      </div>
+      <div class="actions">
+        <button type="button" id="place-orders">Place Orders</button>
+        <button type="button" class="secondary" id="reset-shares">Reset Shares</button>
+      </div>
+    </section>
+
+    <section class="panel" id="preview" hidden>
+      <h2>Order preview</h2>
+      <p id="preview-mode"></p>
+      <ul id="preview-notes"></ul>
+      <ul id="preview-refusals"></ul>
+      <div class="table-wrap">
+        <table class="fit">
+          <thead>
+            <tr>
+              <th>Instrument</th>
+              <th>Intent</th>
+              <th>Side</th>
+              <th class="num">Size</th>
+              <th class="num">Limit</th>
+              <th>Type</th>
+              <th>Reduce Only</th>
+              <th class="num">Delta</th>
+            </tr>
+          </thead>
+          <tbody id="preview-orders"></tbody>
+        </table>
+      </div>
+      <div id="live-box" hidden>
+        <p class="note" id="live-hint"></p>
+        <label>Live confirm <input id="confirm-token" autocomplete="off" spellcheck="false"></label>
+        <div class="actions">
+          <button type="button" id="send-live">Send Live Orders</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script>
+    const state = { targets: {}, types: {}, prices: {}, chases: {}, live: false, token: "", chaseDefault: "" };
+
+    function text(value) {
+      return value == null || value === "" ? "—" : String(value);
+    }
+
+    function fmt2(value) {
+      if (value == null || value === "" || value === "—") return "—";
+      const number = Number(value);
+      if (!Number.isFinite(number)) return "—";
+      return number.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function cell(value, className, kind) {
+      const td = document.createElement("td");
+      if (className) td.className = className;
+      if (className && className.indexOf("num") !== -1) td.textContent = fmt2(value);
+      else td.textContent = text(value);
+      if (kind === "pnl") {
+        const number = numOrNull(value);
+        if (number != null && number !== 0) td.classList.add(number > 0 ? "up" : "down");
+      }
+      return td;
+    }
+
+    function numOrNull(value) {
+      if (value == null || value === "") return null;
+      const number = Number(value);
+      return Number.isFinite(number) ? number : null;
+    }
+
+    function money(value, ccy) {
+      if (value == null || value === "") return "—";
+      return ccy ? String(value) + " " + ccy : String(value);
+    }
+
+    function money2(value, ccy) {
+      const shown = fmt2(value);
+      if (shown === "—") return "—";
+      return ccy ? shown + " " + ccy : shown;
+    }
+
+    function usage(current, cap) {
+      const amount = numOrNull(current);
+      const limit = numOrNull(cap);
+      if (amount == null || limit == null || limit === 0) return null;
+      return amount / limit;
+    }
+
+    function setMeter(fillId, pctId, amount) {
+      const fill = document.getElementById(fillId);
+      const pct = document.getElementById(pctId);
+      const card = fill.closest(".meter");
+      if (amount == null) {
+        fill.style.width = "0%";
+        pct.textContent = "—";
+        card.dataset.level = "idle";
+        return "idle";
+      }
+      const used = Math.max(0, amount);
+      fill.style.width = Math.min(used, 1) * 100 + "%";
+      pct.textContent = (used * 100).toLocaleString("en-US", { maximumFractionDigits: 0 }) + "%";
+      const level = used >= 1 ? "over" : used >= 0.8 ? "near" : "ok";
+      card.dataset.level = level;
+      return level;
+    }
+
+    function fillMonitor(monitor) {
+      const caps = (monitor && monitor.caps) || {};
+      const current = (monitor && monitor.current) || {};
+      const ccy = caps.settle_ccy || "";
+      document.getElementById("cap-gross").textContent = money2(caps.gross_usdt, ccy);
+      document.getElementById("cap-margin").textContent = money2(caps.initial_margin_usdt, ccy);
+      document.getElementById("cap-loss").textContent = money2(caps.net_loss_trigger_usdt, ccy);
+      document.getElementById("cap-name").textContent = money2(caps.name_margin_usd, ccy);
+      const rawMode = caps.td_mode ? String(caps.td_mode) : "";
+      const mode = rawMode ? rawMode.charAt(0).toUpperCase() + rawMode.slice(1) + " " : "";
+      document.getElementById("cap-leverage").textContent = caps.leverage ? mode + caps.leverage + "x" : "—";
+      const notional = document.getElementById("now-notional");
+      const margin = document.getElementById("now-margin");
+      const pnl = document.getElementById("now-pnl");
+      const name = document.getElementById("now-name");
+      notional.textContent = money2(current.notional_usdt, ccy);
+      margin.textContent = money2(current.margin_usdt, ccy);
+      pnl.textContent = money2(current.pnl_usdt, ccy);
+      name.textContent = money2(current.name_margin_usdt, ccy);
+      const pnlValue = numOrNull(current.pnl_usdt);
+      pnl.classList.toggle("up", pnlValue != null && pnlValue > 0);
+      pnl.classList.toggle("down", pnlValue != null && pnlValue < 0);
+      const trigger = numOrNull(caps.net_loss_trigger_usdt);
+      const lossUsed = pnlValue == null || trigger == null || trigger === 0
+        ? null
+        : Math.max(0, -pnlValue) / trigger;
+      const levels = [
+        setMeter("gross-fill", "gross-pct", usage(current.notional_usdt, caps.gross_usdt)),
+        setMeter("margin-fill", "margin-pct", usage(current.margin_usdt, caps.initial_margin_usdt)),
+        setMeter("loss-fill", "loss-pct", lossUsed),
+        setMeter("name-fill", "name-pct", usage(current.name_margin_usdt, caps.name_margin_usd))
+      ];
+      const status = document.getElementById("monitor-status");
+      const nameNote = document.getElementById("name-note");
+      if (current.notional_usdt == null) {
+        status.textContent = "Totals unavailable until official marks price the book.";
+      } else if (levels.indexOf("over") !== -1) {
+        status.textContent = "Over a configured cap.";
+      } else if (levels.indexOf("near") !== -1) {
+        status.textContent = "Approaching a cap.";
+      } else {
+        status.textContent = "Within the configured caps.";
+      }
+      const who = current.name_margin_symbol ? " Tightest name: " + current.name_margin_symbol + "." : "";
+      nameNote.textContent = "Limits come from the OKX config. Current notional and margin use official marks at the configured leverage. PnL is the account unrealized total. Last price does not move this block." + who;
+    }
+
+    function readTargets() {
+      const targets = {};
+      document.querySelectorAll("[data-target]").forEach((input) => {
+        targets[input.getAttribute("data-inst")] = input.value;
+      });
+      state.targets = targets;
+      readChoices();
+      return targets;
+    }
+
+    function readChoices() {
+      const types = {};
+      const prices = {};
+      const chases = {};
+      document.querySelectorAll("[data-order-type]").forEach((input) => {
+        types[input.getAttribute("data-inst")] = input.value;
+      });
+      document.querySelectorAll("[data-price]").forEach((input) => {
+        prices[input.getAttribute("data-inst")] = input.value;
+      });
+      document.querySelectorAll("[data-chase]").forEach((input) => {
+        chases[input.getAttribute("data-inst")] = input.value;
+      });
+      state.types = types;
+      state.prices = prices;
+      state.chases = chases;
+      return { order_types: types, order_prices: prices, chase_seconds: chases };
+    }
+
+    function syncTypeColumns() {
+      const table = document.getElementById("pool-table");
+      const types = Array.from(document.querySelectorAll("[data-order-type]")).map((node) => node.value);
+      table.classList.toggle("hide-price", !types.includes("lmt"));
+      table.classList.toggle("hide-chase", !types.includes("chs"));
+      document.querySelectorAll("[data-order-type]").forEach((select) => {
+        const inst = select.getAttribute("data-inst");
+        const price = document.querySelector('[data-price="' + CSS.escape(inst) + '"]');
+        const chase = document.querySelector('[data-chase="' + CSS.escape(inst) + '"]');
+        if (price) {
+          price.disabled = select.value !== "lmt";
+          price.placeholder = select.value === "lmt" ? "required" : "";
+        }
+        if (chase) {
+          chase.disabled = select.value !== "chs";
+          chase.placeholder = select.value === "chs" ? state.chaseDefault : "";
+          if (select.value === "chs" && chase.value === "") chase.value = state.chaseDefault;
+        }
+      });
+    }
+
+    function readShares() {
+      const shares = {};
+      document.querySelectorAll("[data-shares]").forEach((node) => {
+        shares[node.getAttribute("data-shares")] = node.textContent;
+      });
+      return shares;
+    }
+
+    function render(book, keepTargets) {
+      state.live = book.live_enabled === true;
+      state.token = book.confirm_token || "";
+      const defaults = book.order_defaults || {};
+      state.chaseDefault = defaults.chase_seconds == null ? "" : String(defaults.chase_seconds);
+      const modePill = document.getElementById("mode-pill");
+      modePill.textContent = state.live ? "Dry-run default. Live gate is on." : "Dry-run";
+      modePill.className = "pill dry";
+      const conn = document.getElementById("conn-pill");
+      conn.textContent = book.connected ? "Account connected" : "Account disconnected";
+      conn.className = book.connected ? "pill ok" : "pill";
+      const source = book.price_source || "none";
+      const pricePill = document.getElementById("price-pill");
+      pricePill.textContent = source === "websocket"
+        ? "Last price live"
+        : (source === "rest" ? "Last price via REST" : "Last price unread");
+      pricePill.className = source === "websocket" ? "pill live" : "pill";
+      const error = document.getElementById("error");
+      if (book.error) {
+        error.hidden = false;
+        error.textContent = book.error;
+      } else {
+        error.hidden = true;
+        error.textContent = "";
+      }
+      fillMonitor(book.monitor);
+      const cash = document.getElementById("cash");
+      cash.className = "stat-grid";
+      cash.replaceChildren();
+      if (!book.cash) {
+        cash.textContent = "Cash is unavailable until the account read succeeds.";
+      } else {
+        const ccy = book.cash.ccy || "";
+        [
+          ["Cash", book.cash.cash, ccy],
+          ["Available", book.cash.available, ccy],
+          ["Equity", book.cash.equity, ccy],
+          ["Frozen", book.cash.frozen, ccy],
+          ["Total equity", book.cash.total_eq_usd, "USD"]
+        ].forEach((item) => cash.appendChild(statCard(item[0], item[1], item[2])));
+      }
+      const holdings = document.getElementById("holdings");
+      holdings.replaceChildren();
+      (book.holdings || []).forEach((row) => {
+        const tr = document.createElement("tr");
+        [row.symbol, row.pos_side].forEach((value) => tr.appendChild(cell(value)));
+        tr.appendChild(cell(row.shares, "num"));
+        tr.appendChild(cell(row.mark, "num"));
+        tr.appendChild(cell(row.notional, "num"));
+        tr.appendChild(cell(row.unrealized_pnl, "num", "pnl"));
+        tr.appendChild(cell(row.margin, "num"));
+        tr.appendChild(cell(row.leverage, "num"));
+        tr.appendChild(cell(row.margin_mode));
+        tr.appendChild(cell(row.liq_px, "num"));
+        tr.appendChild(cell(row.avg_px, "num"));
+        holdings.appendChild(tr);
+      });
+      if (!(book.holdings || []).length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 11;
+        td.textContent = "No open positions.";
+        tr.appendChild(td);
+        holdings.appendChild(tr);
+      }
+      const pool = document.getElementById("pool");
+      const previous = keepTargets || readTargets();
+      const keptTypes = state.types;
+      const keptPrices = state.prices;
+      const keptChases = state.chases;
+      pool.replaceChildren();
+      (book.rows || []).forEach((row) => {
+        const tr = document.createElement("tr");
+        tr.appendChild(cell(row.symbol));
+        const nameCell = cell(row.name);
+        nameCell.classList.add("clip");
+        nameCell.title = row.name || "";
+        tr.appendChild(nameCell);
+        const price = cell(row.current_price, "num");
+        price.setAttribute("data-last", row.inst_id);
+        tr.appendChild(price);
+        const shares = cell(row.current_shares, "num");
+        shares.setAttribute("data-shares", row.inst_id);
+        tr.appendChild(shares);
+        const notional = cell(row.current_notional, "num");
+        notional.setAttribute("data-notional", row.inst_id);
+        tr.appendChild(notional);
+        const pnl = cell(row.unrealized_pnl, "num", "pnl");
+        pnl.setAttribute("data-pnl", row.inst_id);
+        tr.appendChild(pnl);
+        const td = document.createElement("td");
+        const input = document.createElement("input");
+        input.setAttribute("data-target", "1");
+        input.setAttribute("data-inst", row.inst_id);
+        input.setAttribute("aria-label", "target shares " + row.symbol);
+        input.placeholder = "unchanged";
+        input.value = previous[row.inst_id] || "";
+        input.addEventListener("input", () => { state.targets[row.inst_id] = input.value; });
+        td.appendChild(input);
+        tr.appendChild(td);
+        const typeCell = document.createElement("td");
+        const select = document.createElement("select");
+        select.setAttribute("data-order-type", "1");
+        select.setAttribute("data-inst", row.inst_id);
+        select.setAttribute("aria-label", "order type " + row.symbol);
+        [["ioc", "IOC"], ["lmt", "LMT"], ["chs", "CHS"]].forEach((pair) => {
+          const option = document.createElement("option");
+          option.value = pair[0];
+          option.textContent = pair[1];
+          if ((keptTypes[row.inst_id] || "ioc") === pair[0]) option.selected = true;
+          select.appendChild(option);
+        });
+        select.addEventListener("change", () => { syncTypeColumns(); readChoices(); });
+        typeCell.appendChild(select);
+        tr.appendChild(typeCell);
+        const priceCell = document.createElement("td");
+        priceCell.className = "col-price";
+        const priceInput = document.createElement("input");
+        priceInput.setAttribute("data-price", row.inst_id);
+        priceInput.setAttribute("data-inst", row.inst_id);
+        priceInput.setAttribute("aria-label", "order price " + row.symbol);
+        priceInput.value = keptPrices[row.inst_id] || "";
+        priceInput.addEventListener("input", () => { state.prices[row.inst_id] = priceInput.value; });
+        priceCell.appendChild(priceInput);
+        tr.appendChild(priceCell);
+        const chaseCell = document.createElement("td");
+        chaseCell.className = "col-chase";
+        const chase = document.createElement("input");
+        chase.setAttribute("data-chase", row.inst_id);
+        chase.setAttribute("data-inst", row.inst_id);
+        chase.setAttribute("aria-label", "chase time " + row.symbol);
+        chase.value = keptChases[row.inst_id] || "";
+        chase.addEventListener("input", () => { state.chases[row.inst_id] = chase.value; });
+        chaseCell.appendChild(chase);
+        tr.appendChild(chaseCell);
+        pool.appendChild(tr);
+      });
+      syncTypeColumns();
+    }
+
+    function orderBody(targets) {
+      const choices = readChoices();
+      return {
+        targets: targets,
+        order_types: choices.order_types,
+        order_prices: choices.order_prices,
+        chase_seconds: choices.chase_seconds
+      };
+    }
+
+    function statCard(label, value, ccy) {
+      const article = document.createElement("article");
+      article.className = "stat";
+      const kicker = document.createElement("span");
+      kicker.className = "kicker";
+      kicker.textContent = label;
+      const amount = document.createElement("strong");
+      amount.textContent = money2(value, ccy);
+      article.append(kicker, amount);
+      return article;
+    }
+
+    function applyLast(event) {
+      const node = document.querySelector('[data-last="' + CSS.escape(event.inst_id) + '"]');
+      if (node) node.textContent = fmt2(event.last);
+      const pill = document.getElementById("price-pill");
+      if (event.source === "websocket") pill.textContent = "Last price live";
+      else if (event.source === "rest") pill.textContent = "Last price via REST";
+    }
+
+    async function loadBook(keepTargets) {
+      const response = await fetch("/api/book");
+      const book = await response.json();
+      render(book, keepTargets);
+    }
+
+    function showPreview(payload) {
+      const box = document.getElementById("preview");
+      box.hidden = false;
+      const mode = document.getElementById("preview-mode");
+      mode.textContent = payload.sent
+        ? "Sent."
+        : "Dry-run. Nothing was sent.";
+      const notes = document.getElementById("preview-notes");
+      notes.replaceChildren();
+      (payload.notes || []).forEach((item) => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        notes.appendChild(li);
+      });
+      const refusals = document.getElementById("preview-refusals");
+      refusals.replaceChildren();
+      (payload.refusals || []).forEach((item) => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        refusals.appendChild(li);
+      });
+      const orders = document.getElementById("preview-orders");
+      orders.replaceChildren();
+      (payload.orders || []).forEach((order) => {
+        const tr = document.createElement("tr");
+        tr.appendChild(cell(order.inst_id));
+        tr.appendChild(cell(order.intent));
+        tr.appendChild(cell(order.side));
+        tr.appendChild(cell(order.sz, "num"));
+        tr.appendChild(cell(order.px, "num"));
+        tr.appendChild(cell(order.ord_type));
+        tr.appendChild(cell(order.reduce_only ? "yes" : "no"));
+        tr.appendChild(cell(order.delta, "num"));
+        orders.appendChild(tr);
+      });
+      const liveBox = document.getElementById("live-box");
+      liveBox.hidden = !state.live || payload.sent === true;
+      document.getElementById("live-hint").textContent = state.live
+        ? "Type the live confirm token (" + state.token + ") to send. The page does not turn the live gate on."
+        : "";
+      if (payload.book) render(payload.book, readTargets());
+    }
+
+    document.getElementById("place-orders").addEventListener("click", async () => {
+      const targets = readTargets();
+      const response = await fetch("/api/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(orderBody(targets))
+      });
+      showPreview(await response.json());
+    });
+
+    document.getElementById("reset-shares").addEventListener("click", async () => {
+      const before = readShares();
+      await fetch("/api/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}"
+      });
+      document.querySelectorAll("[data-target]").forEach((input) => { input.value = ""; });
+      state.targets = {};
+      const after = readShares();
+      Object.keys(before).forEach((inst) => {
+        if (before[inst] !== after[inst]) {
+          const node = document.querySelector('[data-shares="' + CSS.escape(inst) + '"]');
+          if (node) node.textContent = before[inst];
+        }
+      });
+    });
+
+    document.getElementById("send-live").addEventListener("click", async () => {
+      const targets = readTargets();
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign(orderBody(targets), {
+          live: true,
+          confirm: document.getElementById("confirm-token").value
+        }))
+      });
+      showPreview(await response.json());
+    });
+
+    const events = new EventSource("/api/events");
+    events.addEventListener("book", () => { loadBook(readTargets()); });
+    events.addEventListener("last", (message) => {
+      applyLast(JSON.parse(message.data));
+    });
+
+    loadBook({});
+  </script>
+</body>
+</html>
