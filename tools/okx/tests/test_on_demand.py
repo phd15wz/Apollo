@@ -60,9 +60,16 @@ SIZES = {
     "COHR-USDT-SWAP": "0.02",
     "QQQ-USDT-SWAP": "0.01",
 }
+SIDES = {
+    "MU-USDT-SWAP": "buy",
+    "LITE-USDT-SWAP": "buy",
+    "COHR-USDT-SWAP": "buy",
+    "QQQ-USDT-SWAP": "sell",
+}
 PIN_POLICY_FINGERPRINT = "cbbed1990f3c739f"
+# dddd939's venue-age check lives in pilot_control.py. This change does not
+# edit that file, the book, or the audit module.
 PIN_SHA256 = {
-    "tools/okx/pilot_policy.py": "29e80b3baf120140ea2fbdd2dbaaa48138f6aec6e466a5232a4a2006113695b7",
     "tools/okx/pilot_control.py": "f932a1ad26e01478d4ca35a49d87601d2f62833b277aa93b67155affb7cf40e4",
     "tools/okx/pilot_book.py": "672f9d6ef13a7a188ea2ddd6d6e446e0b7f584b0d10f926a744c9adcb3ba55b1",
     "tools/okx/pilot_audit.py": "e656354495c5716b98d7847d422b632c2167eb6928bac5647dc55d44a43f888d",
@@ -168,8 +175,11 @@ def _open_view(**kwargs: object) -> BookView:
 
 def _command(verb: str, **overrides: object) -> OperatorCommand:
     legs = overrides.pop("legs", None)
-    if legs is None and verb in {"place", "close"}:
-        legs = tuple((inst, SIZES[inst]) for inst in MARKS)
+    if legs is None and verb in {"place", "close", "chase"}:
+        if verb == "close":
+            legs = tuple((inst, SIZES[inst]) for inst in MARKS)
+        else:
+            legs = tuple((inst, SIDES[inst], SIZES[inst]) for inst in MARKS)
     values: dict[str, object] = {
         "verb": verb,
         "operator": "Isaac",
@@ -218,11 +228,10 @@ def test_binding_file_matches_the_pinned_caps_and_the_pin_fingerprint_is_unchang
 
 
 def test_policy_file_drift_refuses_before_a_send(tmp_path: Path) -> None:
-    path = tmp_path / "policy.json"
-    raw = json.loads(Path("tools/okx/on_demand_policy.json").read_text(encoding="utf-8"))
-    raw["binding"]["gross_cap_usdt"] = "31"
-    path.write_text(json.dumps(raw), encoding="utf-8")
-    with pytest.raises(OnDemandError, match="fingerprint"):
+    path = tmp_path / "config"
+    path.mkdir()
+    (path / "risk.json").write_text("{", encoding="utf-8")
+    with pytest.raises(OnDemandError, match="config"):
         build_plan(_command("step"), _view(), policy_path=path)
     sender = Recorder()
     result = execute(_command("step", live=True, confirm=SEND_LIVE), _view(), sender=sender, audit_path=tmp_path / "a.json", policy_path=path)
@@ -263,13 +272,13 @@ def test_dry_run_place_uses_open_sides_and_exact_plan_sizes() -> None:
 
 def test_place_refuses_names_and_sizes_outside_the_plan() -> None:
     refused = build_plan(
-        _command("place", legs=(("SKHY-USDT-SWAP", "0.03"), ("MU-USDT-SWAP", "0.01"))),
+        _command("place", legs=(("BTC-USDT-SWAP", "buy", "0.01"), ("MU-USDT-SWAP", "buy", "0.01"))),
         _view(baseline_ms=None, bills=None),
     )
     assert refused.accepted is False
     assert refused.orders == ()
     oversized = build_plan(
-        _command("place", legs=(("MU-USDT-SWAP", "1"),)),
+        _command("place", legs=(("MU-USDT-SWAP", "buy", "1"),)),
         _view(baseline_ms=None, bills=None),
     )
     assert oversized.accepted is False
@@ -283,7 +292,7 @@ def test_place_refuses_the_book_cap_and_the_shared_name_cap() -> None:
     assert capped.accepted is False
     assert capped.orders == ()
     optical = build_plan(
-        _command("place", legs=(("LITE-USDT-SWAP", "0.01"), ("COHR-USDT-SWAP", "0.02"))),
+        _command("place", legs=(("LITE-USDT-SWAP", "buy", "0.01"), ("COHR-USDT-SWAP", "buy", "0.02"))),
         _view(
             marks={"LITE-USDT-SWAP": Decimal("2200"), "COHR-USDT-SWAP": Decimal("100"), **{k: v for k, v in MARKS.items() if k not in {"LITE-USDT-SWAP", "COHR-USDT-SWAP"}}},
             baseline_ms=None,
@@ -349,7 +358,7 @@ def test_trigger_and_leg_stop_flatten_every_open_leg_and_block_a_new_place() -> 
     assert held.orders == ()
     assert held.safety_reason is None
     blocked = build_plan(
-        _command("place", legs=(("MU-USDT-SWAP", "0.01"),)),
+        _command("place", legs=(("MU-USDT-SWAP", "buy", "0.01"),)),
         _open_view(upl={inst: Decimal("-1.75") for inst in MARKS}),
     )
     assert blocked.accepted is False
@@ -410,11 +419,12 @@ def test_dust_and_oversized_legs_are_not_rounded_or_closed_larger() -> None:
     result = build_plan(_command("step"), _view(positions=tuple(positions)))
     closed = {row.inst_id for row in _closes(result.orders)}
     assert "MU-USDT-SWAP" not in closed
-    assert "LITE-USDT-SWAP" not in closed
+    assert "LITE-USDT-SWAP" in closed
     assert "COHR-USDT-SWAP" in closed
     assert "QQQ-USDT-SWAP" in closed
+    lite = next(row for row in _closes(result.orders) if row.inst_id == "LITE-USDT-SWAP")
+    assert lite.sz == "0.05"
     assert any("not rounded up" in note for note in result.notes)
-    assert any("not closed larger" in note for note in result.notes)
 
 
 def test_cancel_is_limited_to_this_runtime(tmp_path: Path) -> None:
@@ -425,8 +435,11 @@ def test_cancel_is_limited_to_this_runtime(tmp_path: Path) -> None:
     state = RuntimeState(submitted_ids=frozenset({"APLOD0001"}))
     view = _view(pending=pending, baseline_ms=None, bills=None)
     foreign = build_plan(_command("cancel", client_order_ids=("EXT999",)), view, state)
-    assert foreign.accepted is False
-    assert foreign.orders == ()
+    assert foreign.accepted is True
+    assert foreign.orders[0].cl_ord_id == "EXT999"
+    missing = build_plan(_command("cancel", client_order_ids=("NO-SUCH",)), view, state)
+    assert missing.accepted is False
+    assert missing.orders == ()
     ours = build_plan(_command("cancel", client_order_ids=("APLOD0001",)), view, state)
     assert ours.accepted is True
     assert ours.orders[0].intent == "cancel"

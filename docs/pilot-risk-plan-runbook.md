@@ -20,18 +20,23 @@ projection matches OKX `liqPx`.
 Permanent capabilities stay on the clients and in `tools/okx/guards.py`:
 
 - Sanctioned live Read GETs. They do not turn on Trade.
-- The mild-3.1 stub, including the LITE reduce-only allowlist row. That
-  row is not a portfolio control and was not live-proven.
+- Live admission is the candidate pool in `config/okx/candidate_pool.yaml`,
+  plus the caps and order types in `config/okx/`. There is no mild-3.1
+  allowlist and no exact-size lock on the live gate. Market orders stay
+  refused. BTC is not a live name.
 - Dual opt-in for any live place or cancel: `OKX_LIVE_TRADE` and the
   order go flag. `OKX_READ_ONLY` still wins. `LIVE_TRADE_ENABLED` stays
   a tripwire. Withdraw, transfer, deposit, amend, and set-position-mode
-  stay refused.
+  stay refused. This runbook is not a new live pin.
 
-Temporary policy lives in `tools/okx/pilot_policy.py` and is meant to be
-retired with this pilot. `pilot_plan` is a constructor bool. It defaults
-off. `OKX_PILOT_PLAN` does not turn it on. There is no CLI place command.
+Temporary controller policy is loaded from `config/okx/` by
+`tools/okx/pilot_policy.py`. The four-leg table in
+`config/okx/controller_book.json` is that controller's book. It is not
+the live name list. `pilot_plan` is a constructor bool. It defaults off.
+`OKX_PILOT_PLAN` does not turn it on. Owner commands are
+`docs/on-demand-commands.md`.
 
-The exact book is isolated, 2x, and not resized:
+The controller book is isolated, 2x, and not resized:
 
 - LONG `MU-USDT-SWAP` 0.01
 - LONG `LITE-USDT-SWAP` 0.01
@@ -54,7 +59,7 @@ progress.
 
 ## What was exercised offline
 
-`python3 -m pytest tools/okx/tests/test_pilot_plan.py tools/okx/tests/test_guards.py tools/okx/tests/test_private.py tools/okx/tests/test_mild31_stub.py -q`
+`python3 -m pytest tools/okx/tests/test_pilot_plan.py tools/okx/tests/test_guards.py tools/okx/tests/test_private.py tools/okx/tests/test_pool_admission.py tools/okx/tests/test_on_demand.py tools/okx/tests/test_chase.py -q`
 
 The synthetic suite covers one-leg entry failure, a partial fill, an IOC
 that rests and fills on cancel, a limit that rests too long, a delayed

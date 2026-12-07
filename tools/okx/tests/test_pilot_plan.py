@@ -379,11 +379,11 @@ def test_gate_keeps_the_stub_and_refuses_anything_outside_the_plan(monkeypatch: 
     assert ignored.pilot_plan is False
     with pytest.raises(TypeError, match="bool"):
         _client(FakeTransport(), demo=False, pilot_plan="yes")  # type: ignore[arg-type]
-    with pytest.raises(LiveTradingDisabled, match="outside the mild-3.1 stub"):
+    with pytest.raises(LiveTradingDisabled, match="BTC-USDT"):
         ignored.place_order(
-            inst_id="COHR-USDT-SWAP",
+            inst_id="BTC-USDT-SWAP",
             side="buy",
-            sz="0.02",
+            sz="0.01",
             td_mode="isolated",
             ord_type="limit",
             px="280",
@@ -405,7 +405,7 @@ def test_gate_keeps_the_stub_and_refuses_anything_outside_the_plan(monkeypatch: 
         assert_live_place(
             inst_id="LITE-USDT-SWAP",
             side="sell",
-            sz="0.02",
+            sz="0.015",
             td_mode="isolated",
             ord_type="limit",
             px="300",
@@ -455,15 +455,15 @@ def test_gate_keeps_the_stub_and_refuses_anything_outside_the_plan(monkeypatch: 
     assert "reduceOnly" not in body
     with pytest.raises(LiveTradingDisabled):
         live.place_order(
-            inst_id="COHR-USDT-SWAP", side="buy", sz="0.01", td_mode="isolated", ord_type="ioc", px="280", margin_usd=1
+            inst_id="COHR-USDT-SWAP", side="buy", sz="0.015", td_mode="isolated", ord_type="ioc", px="280", margin_usd=1
         )
     with pytest.raises(LiveTradingDisabled):
         live.place_order(
             inst_id="COHR-USDT-SWAP",
             side="sell",
-            sz="0.03",
+            sz="0.02",
             td_mode="isolated",
-            ord_type="ioc",
+            ord_type="market",
             px="280",
             reduce_only=True,
         )

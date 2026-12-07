@@ -20,11 +20,19 @@ def test_portfolio_flag_defaults_off(monkeypatch: pytest.MonkeyPatch) -> None:
     assert client.pilot_plan is False
     with pytest.raises(TypeError):
         _client(FakeTransport(), demo=False, pilot_plan="yes")  # type: ignore[call-arg]
-    with pytest.raises(LiveTradingDisabled):
+    assert_live_place(
+        inst_id="COHR-USDT-SWAP",
+        side="buy",
+        sz="0.02",
+        td_mode="isolated",
+        ord_type="limit",
+        px="280",
+    )
+    with pytest.raises(LiveTradingDisabled, match="BTC-USDT"):
         assert_live_place(
-            inst_id="COHR-USDT-SWAP",
+            inst_id="BTC-USDT-SWAP",
             side="buy",
-            sz="0.02",
+            sz="0.01",
             td_mode="isolated",
             ord_type="limit",
             px="280",

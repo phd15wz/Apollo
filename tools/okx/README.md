@@ -5,26 +5,16 @@ data. It cannot trade. Stage 2 (`PrivateClient`) signs account reads and
 demo orders. Live mode reads trading balance, positions, funding
 balances, and the sanctioned Read GETs (pending orders, one order,
 recent order history, account config, fee tier, leverage, and 7-day
-bills). Those reads do not turn on Trade. Opt-in smokes may place and immediately cancel one resting
-BTC-USDT cash limit, or one resting BTC-USDT-SWAP limit with `tdMode`
-`isolated`, on a live Trade key. The same dual opt-in (`OKX_LIVE_TRADE=1`
-and the order go flag) also allows the locked mild-3.1 equity SWAP stub:
-`MU-USDT-SWAP`, `SKHY-USDT-SWAP`, `LITE-USDT-SWAP`, `TSM-USDT-SWAP`, and
-`QQQ-USDT-SWAP`, isolated only, size at most the stub lot, leverage at
-most 2× on those names. Stub orders rest; they are not auto-cancelled.
-The same flags also allow reduce-only closes for the remaining open lots:
-MU, SKHY, and TSM sells, and a QQQ buy-to-cover, each sz at most that
-open lot, plus one LITE reduce-only sell, sz at most 0.01. The four-name
-rows are an emergency soft-flag exit path for a future dual-flag close.
-The LITE live exit is deferred (owner hold). Neither path auto-flattens.
-Jessie skim before any live use. This package does not place those closes.
-Amend stays on demo. Withdrawal stays out. The temporary 2026-11-19 book,
-its 2x / 30 USDT / 15 USDT / 7 USDT policy, and the 15-minute check note
-are in `docs/pilot-risk-plan-runbook.md`. That note is not live clearance.
-Owner place, cancel, and reduce-only close of a basket of those same four
-names is a separate dry-run-first command in `docs/on-demand-commands.md`.
-It does not change the pinned controller. Nothing in that command sets
-`OKX_LIVE_TRADE` or adds Withdraw.
+bills). Those reads do not turn on Trade. Live orders are tradable names
+from `config/okx/candidate_pool.yaml`, isolated, `limit` or `ioc`. Market
+orders stay refused on live. BTC is not a live name. Demo BTC smokes remain
+demo-only. There is no mild-3.1 allowlist and no exact-size four-leg lock
+on the live gate. Caps, leverage, chase seconds, and the stop-loss spec
+are in `config/okx/`. Operating leverage is isolated 2×. Amend stays on
+demo. Withdrawal stays out. The temporary controller book is not an
+admission list and is not live clearance. Owner place, cancel, close, and
+chase are the dry-run-first command in `docs/on-demand-commands.md`.
+Nothing in that command sets `OKX_LIVE_TRADE` or adds Withdraw.
 
 Docs: [OKX API v5](https://www.okx.com/docs-v5/en/). This package is written
 from those public endpoints. It does not vendor [OKX Agent Trade Kit](https://github.com/okx/agent-trade-kit).
@@ -303,67 +293,29 @@ writes live. A value of `OKX_DEMO` other than on or off still raises.
 Live place and cancel are a separate opt-in, off by default. Set
 `OKX_LIVE_TRADE=1` (or pass `live_trade=True`) **and** the order go flag
 (`allow_orders=True`, `OKX_ALLOW_ORDERS=1`, or CLI `--allow-orders`).
-`OKX_READ_ONLY=1` still wins. Two live smokes are allowed, both resting
-limit buys at px at most `40000`, then cancel on that same client:
+`OKX_READ_ONLY=1` still wins. A live order must be a tradable candidate-pool
+USDT-SWAP, `tdMode` `isolated`, `ordType` `limit` or `ioc`, with size at
+least the official minimum and a multiple of the official lot. Market
+orders are refused. `smoke_place_cancel` and `smoke_swap_place_cancel` are
+demo-only; on a live client they refuse and do not send. The tactical
+command is `docs/on-demand-commands.md`.
 
-- BTC-USDT cash, size `0.001` (the 2026-10-24 demo smoke). `smoke_place_cancel`.
-- BTC-USDT-SWAP, size `0.01` (live and fixture `minSz` and `lotSz`; `ctVal`
-  `0.01` BTC), `tdMode` `isolated` only. That is the strategy default.
-  `smoke_swap_place_cancel`.
-
-The same two flags also open the locked mild-3.1 equity SWAP stub. There
-is no one-click book. `place_order` / CLI `place` may rest one order, and
-`cancel_order` / CLI `cancel` may pull it. `tdMode` is `isolated` only.
-`ordType` is `limit` or `ioc`. Opens keep `reduceOnly` off. `posSide` is empty
-or the matching isolated side (`long` on a buy, `short` on a sell). Size
-is a multiple of `0.01` and at most the stub lot:
-
-| `instId` | Side | Max `sz` |
-| --- | --- | ---: |
-| `MU-USDT-SWAP` | buy | 0.01 |
-| `SKHY-USDT-SWAP` | buy | 0.03 |
-| `LITE-USDT-SWAP` | buy | 0.01 |
-| `TSM-USDT-SWAP` | buy | 0.02 |
-| `QQQ-USDT-SWAP` | sell | 0.01 |
-
-A live CLI `place` of a smoke still cancels before exit. A live CLI
-`place` of one of these five rests.
-
-The same dual opt-in allows reduce-only closes for the remaining open
-lots and for the LITE long. The four-name rows are an emergency soft-flag
-exit path. The LITE live exit is deferred (owner hold). It does not
-auto-flatten, and it does not send an order unless a caller places one
-after both flags are set. Jessie skim before any live use. `reduceOnly`
-must be boolean true. `ordType` is `limit` or `ioc`. `tdMode` is
-`isolated`. `sz` is a multiple of `0.01` and at most the open lot.
-`posSide` is empty or the position being reduced. Empty is net mode: this
-package omits the field, and the literal `net` stays refused, as on the
-open stub and on set-leverage. `long` closes the MU, SKHY, LITE, and TSM
-longs. `short` is the QQQ buy-to-cover. The other hedge side is refused.
-A live CLI `place` of one of these closes rests, the same way the open
-stub rests.
-
-| `instId` | Side | Max `sz` | `posSide` |
-| --- | --- | ---: | --- |
-| `MU-USDT-SWAP` | sell | 0.01 | empty or `long` |
-| `SKHY-USDT-SWAP` | sell | 0.03 | empty or `long` |
-| `LITE-USDT-SWAP` | sell | 0.01 | empty or `long` |
-| `TSM-USDT-SWAP` | sell | 0.02 | empty or `long` |
-| `QQQ-USDT-SWAP` | buy | 0.01 | empty or `short` |
-
-`cross` is still a demo `place_order` mode. It is not a live SWAP shape.
-Anything else, including amend, another instrument, a larger size, the
-wrong side, a buy on MU, SKHY, LITE, or TSM with `reduceOnly`, a sell on
-QQQ with `reduceOnly`, `reduceOnly` omitted or false on these closes, or
-a live SWAP with `tdMode` `cross`, stays `LiveTradingDisabled`.
+There is no separate name stub. `place_order` on a live key admits a
+tradable candidate-pool name only. `cancel_order` admits a pool instrument.
+`tdMode` is `isolated`. `ordType` is `limit` or `ioc`. Market orders are
+refused. Size must be at least the official minimum and a multiple of the
+official lot in `config/okx/candidate_pool.yaml`. Reduce-only closes use
+the same rule. `posSide` may be empty, `long`, or `short`. A name outside
+the pool, including BTC, is `LiveTradingDisabled`. `cross` remains a demo
+mode and is not a live SWAP shape. Amend stays refused on live.
 
 `set_leverage` is the only account write. It uses the same dual opt-in on a
 live key, and the demo go flag when `OKX_DEMO=1`. The body is `mgnMode`
-`isolated`, a `*-USDT-SWAP` `instId`, and `lever` from 1 to 5. The five
-mild-3.1 names stop at 2. `cross`, leverage above that cap, `ccy`,
-set-position-mode, and set-account-level stay refused. Optional `posSide`
-is `long` or `short` only, for OKX isolated long/short mode; net mode
-omits it.
+`isolated`, a `*-USDT-SWAP` `instId`, and `lever` from 1 to the configured
+maximum (5). The tactical path targets isolated leverage 2. `cross`,
+leverage above that cap, `ccy`, set-position-mode, and set-account-level
+stay refused. Optional `posSide` is `long` or `short` only; net mode omits
+it.
 
 `LIVE_TRADE_ENABLED` in `guards.py` is a tripwire, not a switch. It is
 `False`. Setting it to `True` makes the client refuse to start, including
@@ -468,7 +420,7 @@ Allowlisted routes only:
 | GET | `/api/v5/asset/balances` (funding account; optional `ccy`) |
 | GET | `/api/v5/trade/order`, `/api/v5/trade/orders-pending`, `/api/v5/trade/orders-history`, `/api/v5/trade/orders-history-archive` |
 | POST | `/api/v5/trade/order`, `/api/v5/trade/cancel-order`, `/api/v5/trade/amend-order` |
-| POST | `/api/v5/account/set-leverage` (isolated, USDT-SWAP, lever 1-5; 1-2 on the mild-3.1 names) |
+| POST | `/api/v5/account/set-leverage` (isolated, USDT-SWAP, lever 1 to the configured maximum) |
 
 Anything else, including other `/api/v5/asset` routes, `/api/v5/finance`, and
 any path containing withdraw, transfer, or deposit, raises `UnsafeEndpointError`.
@@ -481,33 +433,22 @@ Enforced now:
 1. **Read-only kill switch.** POSTs, including cancel, refuse unless
    `allow_orders=True` or `OKX_ALLOW_ORDERS=1`. `read_only=True`,
    `--read-only`, and `OKX_READ_ONLY=1` override the go flag.
-2. **Demo writes, live reads, two live smokes, one equity stub.** Demo
-   requests send `x-simulated-trading: 1`. Live mode omits that header on
-   balance, positions, and funding balances. Live place and cancel also
-   omit it, and only when `OKX_LIVE_TRADE=1` or `live_trade=True` is set
-   with the go flag. The smoke orders are a BTC-USDT cash limit buy, size
-   `0.001`, px `<= 40000`, and a BTC-USDT-SWAP limit buy, size `0.01`,
-   `tdMode` `isolated`, px `<= 40000`. Each smoke is cancelled on that
-   same client. The mild-3.1 stub is MU, SKHY, LITE, and TSM buys plus a
-   QQQ sell, `tdMode` `isolated`, `limit` or `ioc`, size at most
-   0.01 / 0.03 / 0.01 / 0.02 / 0.01. Those orders rest until `cancel`.
-   The same flags allow reduce-only closes for the remaining open lots:
-   MU, SKHY, and TSM sells (sz at most 0.01 / 0.03 / 0.02, `posSide` empty
-   or `long`), a LITE reduce-only sell (sz at most 0.01, `posSide` empty
-   or `long`), and a QQQ buy-to-cover (sz at most 0.01, `posSide` empty or
-   `short`). The four-name rows are an emergency soft-flag exit path. The
-   LITE live exit is deferred (owner hold). Neither path auto-flattens.
-   Jessie skim before any live use.
-   Amend stays on demo. A live SWAP with `tdMode` `cross` is refused.
-   Demo `place` still accepts `cross`. Isolated set-leverage (lever 1-5
-   on a USDT-SWAP, 1-2 on the five stub names) uses the same live opt-in,
-   or demo plus the go flag.
+2. **Demo writes, live reads, pool orders.** Demo requests send
+   `x-simulated-trading: 1`. Live mode omits that header on balance,
+   positions, and funding balances. Live place and cancel also omit it,
+   and only when `OKX_LIVE_TRADE=1` or `live_trade=True` is set with the
+   go flag. A live order is a tradable candidate-pool name, isolated,
+   `limit` or `ioc`. Market orders and BTC are refused. Demo BTC smokes
+   cancel in the same process and refuse on a live client. Amend stays
+   on demo. A live SWAP with `tdMode` `cross` is refused. Demo `place`
+   still accepts `cross`. Isolated set-leverage uses the configured
+   maximum and the same live opt-in, or demo plus the go flag.
 3. **No withdraw / transfer / deposit** paths. Same exception type as the
    public client's blocked routes. `GET /api/v5/asset/balances` is unchanged.
 4. **Soft cap.** Incremental `margin_usd` plus caller-supplied
    `open_margins` must stay within **$10** per name
    (`NAME_MARGIN_CAP_USD`). A `shared_cap: true` group in
-   `config/candidate_pool.yaml` (chips, memory, optical, and the other
+   `config/okx/candidate_pool.yaml` (chips, memory, optical, and the other
    shared groups) shares that $10 across members. `risk_gate=True`,
    `--risk-gate`, or `OKX_RISK_GATE=1` halves the ceiling to **$5**.
    A new risk order without `margin_usd` is refused. `reduce_only=True`
@@ -516,10 +457,10 @@ Enforced now:
 
 Deferred (not done in this package):
 
-- Live amend, and any live order besides the BTC smokes and the mild-3.1
-  equity SWAP stub. No set-position-mode, set-account-level, or other
-  account-config routes. set-leverage stays isolated and at most 5
-  (at most 2 on the stub names).
+- Live amend, and any live order that is not a tradable candidate-pool
+  `limit` or `ioc`. No set-position-mode, set-account-level, or other
+  account-config routes. set-leverage stays isolated and at most the
+  configured maximum.
 - Mark × contract value × size / leverage margin math. Callers pass
   `margin_usd`. `open_margins_from_positions` only sums the `margin` field
   already on those objects; it does not convert currency and it is not
@@ -528,8 +469,9 @@ Deferred (not done in this package):
 - Connecting `OKX_RISK_GATE` to the macro hard gate (`DGS10` / `DFII10`).
   The flag is manual. While it is on, the ceiling is half size. This
   package does not block every new long until that gate clears.
-- Pool membership as an order allowlist. Names outside the pool are
-  solo-capped at the same $10.
+- Demo orders on names outside the pool. Live orders already require
+  pool membership. Names outside the pool stay solo-capped at the same
+  name-margin ceiling when a demo order is checked.
 - Repricing an order on a price-only amend. Changing `new_sz` re-checks
   `margin_usd`. Batch, algo, and private WebSocket orders are absent.
 
@@ -537,22 +479,12 @@ Deferred (not done in this package):
 
 No key arguments. `balance`, `positions`, and `funding` hit the live account
 when `OKX_DEMO` is unset or off, without `--allow-orders`. Demo place, cancel,
-and order lookup still require `OKX_DEMO=1`. The live smokes and the
-mild-3.1 stub require `OKX_LIVE_TRADE=1`, `--allow-orders`, and `OKX_DEMO`
-unset or off. `smoke` is the cash order. `smoke-swap` is the BTC-USDT-SWAP
-order at `tdMode` `isolated` (no other mode). Both cancel in the same
-process. A live `place` of either smoke shape cancels before the process
-exits. A live `place` on MU, SKHY, LITE, TSM, or QQQ USDT-SWAP rests when
-it matches the stub (isolated, locked side, sz at most the lot). The
-reduce-only closes (MU, SKHY, LITE, and TSM sells, and a QQQ
-buy-to-cover, sz at most the open lot) also rest. Those commands are the
-future dual-flag shape. The LITE live exit is deferred (owner hold). They
-do not auto-flatten. Jessie skim before any live use. Live
-`cancel` is those instruments plus the two smokes. Order lookup and amend
-are not live. `set-leverage` is isolated, lever 1-5, on a USDT-SWAP, and
-lever 1-2 on the five stub names. Demo needs `OKX_DEMO=1` and
-`--allow-orders`. Live needs `OKX_LIVE_TRADE=1`, `--allow-orders`, and
-`OKX_DEMO` unset or off. `--mgn-mode` accepts only `isolated`.
+and order lookup still require `OKX_DEMO=1`. Live place and cancel
+require `OKX_LIVE_TRADE=1`, `--allow-orders`, and `OKX_DEMO` unset or off,
+and only for a tradable candidate-pool name. `smoke` and `smoke-swap` are
+demo-only. Order lookup and amend are not live. `set-leverage` is
+isolated, within the configured maximum, on a USDT-SWAP. `--mgn-mode`
+accepts only `isolated`.
 
 ```bash
 python3 -m tools.okx.private_cli balance
@@ -565,26 +497,15 @@ OKX_DEMO=1 python3 -m tools.okx.private_cli --allow-orders cancel \
 OKX_DEMO=1 python3 -m tools.okx.private_cli --allow-orders place \
   --inst SPCX-USDT-SWAP --side buy --sz 1 --td-mode cross \
   --ord-type limit --px 100 --margin-usd 4
-OKX_LIVE_TRADE=1 python3 -m tools.okx.private_cli --allow-orders smoke \
+OKX_DEMO=1 python3 -m tools.okx.private_cli --allow-orders smoke \
   --px 40000 --margin-usd 1
-OKX_LIVE_TRADE=1 python3 -m tools.okx.private_cli --allow-orders smoke-swap \
+OKX_DEMO=1 python3 -m tools.okx.private_cli --allow-orders smoke-swap \
   --px 40000 --margin-usd 1
-OKX_LIVE_TRADE=1 python3 -m tools.okx.private_cli --allow-orders set-leverage \
-  --inst BTC-USDT-SWAP --lever 1
-OKX_LIVE_TRADE=1 python3 -m tools.okx.private_cli --allow-orders place \
-  --inst QQQ-USDT-SWAP --side sell --sz 0.01 --td-mode isolated \
-  --ord-type limit --px 721 --margin-usd 4
-# Future dual-flag close shape. Does not auto-flatten. Jessie skim before
-# any live use. px is the limit chosen when that close is requested.
-# Add --pos-side long on the MU, SKHY, LITE, and TSM sells, or
-# --pos-side short on the QQQ buy-to-cover, for isolated long/short mode.
-# Net mode omits --pos-side. The LITE live exit stays deferred (owner hold).
+# Live smoke refuses. A live pool order needs OKX_LIVE_TRADE already set.
+# This file does not set it. Example shape only:
 # OKX_LIVE_TRADE=1 python3 -m tools.okx.private_cli --allow-orders place \
-#   --inst QQQ-USDT-SWAP --side buy --sz 0.01 --td-mode isolated \
-#   --ord-type limit --px <limit> --reduce-only
-# OKX_LIVE_TRADE=1 python3 -m tools.okx.private_cli --allow-orders place \
-#   --inst LITE-USDT-SWAP --side sell --sz 0.01 --td-mode isolated \
-#   --ord-type limit --px <limit> --reduce-only
+#   --inst QQQ-USDT-SWAP --side sell --sz 0.01 --td-mode isolated \
+#   --ord-type ioc --px 721 --margin-usd 4
 OKX_DEMO=1 python3 -m tools.okx.private_cli --allow-orders set-leverage \
   --inst BTC-USDT-SWAP --lever 1 --mgn-mode isolated
 ```
@@ -611,14 +532,9 @@ need API keys.
 - Private client: demo header on demo calls; live balance, positions, and
   funding balances omit it. Allowlisted trade and account routes, plus
   `GET /api/v5/asset/balances`. No withdrawal endpoints. Live place and
-  cancel omit the demo header only for the BTC-USDT cash smoke, the
-  BTC-USDT-SWAP `isolated` smoke, the mild-3.1 equity SWAP stub, and the
-  reduce-only closes for the remaining open lots (MU, SKHY, and TSM sells,
-  and a QQQ buy-to-cover, sz at most the open lot) and the LITE reduce-only
-  sell (sz at most 0.01; live exit deferred, owner hold) under
-  `OKX_LIVE_TRADE=1` and the order go flag. Those closes are for a future
-  dual-flag place. They do not auto-flatten. Jessie skim before any live
-  use. Live amend stays refused.
+  cancel omit the demo header only for a tradable candidate-pool `limit`
+  or `ioc` under `OKX_LIVE_TRADE=1` and the order go flag. Market orders
+  stay refused. Live amend stays refused.
   Live SWAP `cross` stays refused. Live set-leverage is isolated, lever
   1-5 on a USDT-SWAP (1-2 on the stub names), under that same opt-in.
 - Unit tests mock HTTP with recorded JSON under `tests/fixtures/` and use an

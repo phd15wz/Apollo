@@ -5,24 +5,13 @@ arguments and never calls a withdrawal route. ``balance``, ``positions``, and
 ``funding`` run live when ``OKX_DEMO`` is unset (no ``--allow-orders``).
 Demo place, cancel, and order lookup stay on ``OKX_DEMO=1``.
 
-The live place/cancel smokes and the mild-3.1 equity SWAP stub also need
-``OKX_LIVE_TRADE=1`` and ``--allow-orders``, with ``OKX_DEMO`` unset or off.
-``smoke`` places one resting BTC-USDT cash limit (size 0.001, px at most
-40000) and cancels it in that same process. ``smoke-swap`` places one
-resting BTC-USDT-SWAP limit buy (size 0.01, tdMode isolated, px at most
-40000) and cancels it in that same process. A live ``place`` of either
-smoke shape cancels before exit. A live ``place`` on the mild-3.1 stub
-(MU, SKHY, LITE, TSM, QQQ USDT-SWAP; isolated; sz at most the stub lot)
-rests. Reduce-only closes for the remaining open lots (MU, SKHY, and TSM
-sells, and a QQQ buy-to-cover, sz at most that open lot) and the LITE
-reduce-only sell (sz at most 0.01) also rest. Those shapes are for a
-future dual-flag close. The LITE live exit stays deferred. This CLI does
-not send them on its own and does not auto-flatten. ``cancel`` can pull
-that order. ``set-leverage`` sets isolated
-leverage from 1 to 5 on a USDT-SWAP, and 1 to 2 on those five names:
-demo with ``OKX_DEMO=1`` and ``--allow-orders``, live with
-``OKX_LIVE_TRADE=1``, ``--allow-orders``, and ``OKX_DEMO`` unset. Amend and
-order lookup stay on demo. Position mode stays unchanged. Withdraw stays off.
+Live place and cancel need ``OKX_LIVE_TRADE=1`` and ``--allow-orders``,
+with ``OKX_DEMO`` unset or off. They admit a tradable candidate-pool
+USDT-SWAP, isolated, ``limit`` or ``ioc``. Market orders are refused.
+``smoke`` and ``smoke-swap`` are demo-only and refuse on a live client.
+``set-leverage`` sets isolated leverage from 1 to the configured maximum
+on a USDT-SWAP. Amend and order lookup stay on demo. Position mode stays
+unchanged. Withdraw stays off. This CLI does not set ``OKX_LIVE_TRADE``.
 
 ::
 
@@ -34,22 +23,8 @@ order lookup stay on demo. Position mode stays unchanged. Withdraw stays off.
     OKX_DEMO=1 python -m tools.okx.private_cli --allow-orders cancel --inst BTC-USDT-SWAP --ord-id 123
     OKX_DEMO=1 python -m tools.okx.private_cli --allow-orders place --inst BTC-USDT-SWAP \\
         --side buy --sz 0.01 --td-mode isolated --ord-type limit --px 60000 --margin-usd 5
-    OKX_LIVE_TRADE=1 python -m tools.okx.private_cli --allow-orders smoke
-    OKX_LIVE_TRADE=1 python -m tools.okx.private_cli --allow-orders smoke-swap
-    OKX_LIVE_TRADE=1 python -m tools.okx.private_cli --allow-orders set-leverage \\
-        --inst BTC-USDT-SWAP --lever 1
-    OKX_LIVE_TRADE=1 python -m tools.okx.private_cli --allow-orders place \\
-        --inst MU-USDT-SWAP --side buy --sz 0.01 --td-mode isolated \\
-        --ord-type limit --px 967 --margin-usd 5
-    # Future dual-flag close shape. Does not run unless both flags are set.
-    # Jessie skim before any live use. This example is not invoked here.
-    # The LITE live exit stays deferred (owner hold). It does not auto-flatten.
-    OKX_LIVE_TRADE=1 python -m tools.okx.private_cli --allow-orders place \\
-        --inst MU-USDT-SWAP --side sell --sz 0.01 --td-mode isolated \\
-        --ord-type limit --px <limit> --reduce-only
-    OKX_LIVE_TRADE=1 python -m tools.okx.private_cli --allow-orders place \\
-        --inst LITE-USDT-SWAP --side sell --sz 0.01 --td-mode isolated \\
-        --ord-type limit --px <limit> --reduce-only
+    OKX_DEMO=1 python -m tools.okx.private_cli --allow-orders smoke
+    OKX_DEMO=1 python -m tools.okx.private_cli --allow-orders smoke-swap
 """
 
 from __future__ import annotations
@@ -70,7 +45,8 @@ from tools.okx.errors import (
     RiskLimitError,
     UnsafeEndpointError,
 )
-from tools.okx.guards import MILD31_STUB, env_flag, require_cli_demo, resolve_demo
+from tools.okx.guards import env_flag, require_cli_demo, resolve_demo
+from tools.okx.okx_config import load_pool
 from tools.okx.private import OrderAck, PrivateClient
 
 _LIVE_READ_CMDS = frozenset({"balance", "positions", "funding"})
@@ -81,15 +57,11 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
             "OKX private client. balance, positions, and funding can be live; "
-            "demo place and cancel need OKX_DEMO=1. The live smokes, the "
-            "mild-3.1 equity SWAP stub, and live set-leverage need "
-            "OKX_LIVE_TRADE=1 and --allow-orders "
-            "(smoke for BTC-USDT cash, smoke-swap for BTC-USDT-SWAP, "
-            "place/cancel for MU, SKHY, LITE, TSM, QQQ USDT-SWAP; "
-            "closes are reduce-only MU/SKHY/LITE/TSM sells and a QQQ buy-to-cover, "
-            "sz at most the open lot). "
-            "set-leverage is isolated, lever 1-5, USDT-SWAP only "
-            "(1-2 on those five names). "
+            "demo place and cancel need OKX_DEMO=1. Live place and cancel "
+            "need OKX_LIVE_TRADE=1 and --allow-orders and are limited to "
+            "tradable candidate-pool names (isolated limit or ioc). "
+            "Market orders are refused. smoke and smoke-swap are demo-only. "
+            "set-leverage is isolated on a USDT-SWAP, within the configured maximum. "
             "Read-only unless --allow-orders. No withdrawals."
         ),
     )
@@ -104,9 +76,7 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help=(
             "allow demo place, cancel, amend, and set-leverage (OKX_DEMO=1), "
-            "or the live BTC smokes, the mild-3.1 equity SWAP stub "
-            "(MU, SKHY, LITE, TSM, QQQ), the reduce-only closes for the "
-            "remaining open lots and the LITE sell, and isolated set-leverage "
+            "or live candidate-pool limit/ioc orders and isolated set-leverage "
             "(OKX_LIVE_TRADE=1, OKX_DEMO unset)"
         ),
     )
@@ -130,9 +100,7 @@ def _parser() -> argparse.ArgumentParser:
     place = sub.add_parser(
         "place",
         help=(
-            "place one order (demo; a live BTC smoke, which then cancels; "
-            "a resting mild-3.1 equity SWAP stub; or a reduce-only close "
-            "of the remaining open lots or the LITE sell, which also rests)"
+            "place one order (demo, or a live candidate-pool limit or ioc)"
         ),
     )
     place.add_argument("--inst", required=True)
@@ -149,7 +117,7 @@ def _parser() -> argparse.ArgumentParser:
     cancel = sub.add_parser(
         "cancel",
         help=(
-            "cancel one order (demo, a live BTC smoke, or a mild-3.1 equity SWAP stub)"
+            "cancel one order (demo, or a live candidate-pool instrument)"
         ),
     )
     cancel.add_argument("--inst", required=True)
@@ -163,28 +131,26 @@ def _parser() -> argparse.ArgumentParser:
 
     smoke = sub.add_parser(
         "smoke",
-        help="place the BTC-USDT min-size resting limit and cancel it in this process",
+        help="demo-only: place the configured BTC-USDT limit and cancel it in this process",
     )
-    smoke.add_argument("--px", default="40000")
+    smoke.add_argument("--px", default=None)
     smoke.add_argument("--margin-usd", type=float, default=1.0)
     smoke.add_argument("--cl-ord-id", default="")
 
     swap = sub.add_parser(
         "smoke-swap",
         help=(
-            "place one BTC-USDT-SWAP resting limit buy (size 0.01, tdMode isolated) "
-            "and cancel it in this process"
+            "demo-only: place the configured BTC-USDT-SWAP limit and cancel it in this process"
         ),
     )
-    swap.add_argument("--px", default="40000")
+    swap.add_argument("--px", default=None)
     swap.add_argument("--margin-usd", type=float, default=1.0)
     swap.add_argument("--cl-ord-id", default="")
 
     leverage = sub.add_parser(
         "set-leverage",
         help=(
-            "set isolated leverage 1-5 on a USDT-SWAP "
-            "(1-2 on MU, SKHY, LITE, TSM, QQQ; demo or the live opt-in)"
+            "set isolated leverage on a USDT-SWAP, within the configured maximum"
         ),
     )
     leverage.add_argument("--inst", required=True)
@@ -287,7 +253,8 @@ def _run(args: argparse.Namespace, client: PrivateClient) -> None:
             pos_side=args.pos_side,
             reduce_only=args.reduce_only,
         )
-        if client.demo or args.inst in MILD31_STUB:
+        pool_row = load_pool().by_inst_id.get(args.inst)
+        if client.demo or (pool_row is not None and pool_row.tradable):
             _emit(placed)
             return
         _emit({"placed": placed, "cancelled": _cancel_live_place(client, args.inst, placed)})

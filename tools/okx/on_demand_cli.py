@@ -34,6 +34,7 @@ from tools.okx.on_demand import (
     result_to_json,
     view_from_book,
 )
+from tools.okx.okx_config import load_trading
 from tools.okx.pilot_policy import PilotPolicy
 
 
@@ -96,7 +97,7 @@ def _parser() -> argparse.ArgumentParser:
         )
     )
     parser.add_argument("action", choices=("plan", "execute"))
-    parser.add_argument("--verb", required=True, choices=("place", "cancel", "close", "step"))
+    parser.add_argument("--verb", required=True, choices=("place", "cancel", "close", "step", "chase"))
     parser.add_argument("--operator", required=True)
     parser.add_argument("--leg", action="append", default=[])
     parser.add_argument("--cl-ord-id", action="append", default=[])
@@ -106,7 +107,9 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--distance-to-liq", required=True)
     parser.add_argument("--max-slippage", required=True)
     parser.add_argument("--max-input-age-ms", type=int, required=True)
-    parser.add_argument("--entry-ord-type", required=True, choices=("ioc", "limit"))
+    parser.add_argument("--entry-ord-type", default="", choices=("", "ioc", "limit"))
+    parser.add_argument("--close-ord-type", default="", choices=("", "ioc", "limit"))
+    parser.add_argument("--seconds", type=int, default=None)
     parser.add_argument("--limit-rest-steps", type=int, default=None)
     parser.add_argument("--max-close-attempts", type=int, required=True)
     parser.add_argument("--ack-leg-liquidation", action="store_true")
@@ -119,11 +122,12 @@ def _parser() -> argparse.ArgumentParser:
 
 def _command(args: argparse.Namespace) -> OperatorCommand:
     live = bool(args.live and args.action == "execute")
+    entry = args.entry_ord_type or load_trading().default_order_type
     policy = PilotPolicy(
         distance_to_liq_fraction=_decimal(args.distance_to_liq, "distance-to-liq"),
         max_slippage_fraction=_decimal(args.max_slippage, "max-slippage"),
         max_input_age_ms=args.max_input_age_ms,
-        entry_ord_type=args.entry_ord_type,
+        entry_ord_type=entry,
         limit_rest_steps=args.limit_rest_steps,
         max_close_attempts=args.max_close_attempts,
         acknowledge_leg_can_liquidate_before_portfolio_stop=args.ack_leg_liquidation is True,
@@ -139,14 +143,18 @@ def _command(args: argparse.Namespace) -> OperatorCommand:
         live=live,
         confirm=args.confirm,
         baseline_ms=args.baseline_ms,
+        chase_seconds=args.seconds,
+        close_ord_type=args.close_ord_type or None,
     )
 
 
-def _leg(text: str) -> tuple[str, str]:
-    inst, sep, sz = text.partition(":")
-    if not sep or not inst or not sz:
-        raise OnDemandError("leg must be INST:sz")
-    return inst, sz
+def _leg(text: str) -> tuple[str, str] | tuple[str, str, str]:
+    parts = text.split(":")
+    if len(parts) == 2 and parts[0] and parts[1]:
+        return parts[0], parts[1]
+    if len(parts) == 3 and all(parts):
+        return parts[0], parts[1], parts[2]
+    raise OnDemandError("leg must be INST:sz or INST:side:sz")
 
 
 def _decimal(value: str, label: str) -> Decimal:

@@ -1,11 +1,10 @@
-"""Temporary policy for the 2026-11-19 selected book.
+"""Temporary policy for the selected-book controller.
 
-This is not a reusable trading framework. Retire it with the pilot.
-Permanent account and market reads stay on ``PrivateClient`` and
-``PublicClient``. Restart state stays in ``tools.okx.pilot_audit``.
-
+Numbers and the controller's leg table are loaded from ``config/okx``.
+That table is not a live name allowlist. The candidate pool admits names.
 Nothing here chooses a leg-stop distance, a slippage cap, or a fee rate.
 Missing policy inputs block arming. ``LIVE_CLEARANCE`` stays false.
+The PnL watch period in config does not start a process.
 """
 
 from __future__ import annotations
@@ -26,25 +25,38 @@ from tools.okx.account_ledger import (
     stop_price,
 )
 from tools.okx.errors import LiveTradingDisabled
+from tools.okx.okx_config import (
+    load_controller_book,
+    load_operations,
+    load_risk,
+    load_trading,
+)
 
-PLAN_ID = "2026-11-19-mu-lite-cohr-qqq"
+_RISK = load_risk()
+_TRADING = load_trading()
+_OPS = load_operations()
+_BOOK = load_controller_book()
+
+PLAN_ID = _BOOK.plan_id
 # Owner-approved caps. A trigger, not a guaranteed maximum loss.
-GROSS_CAP_USDT = Decimal("30")
-INITIAL_MARGIN_CAP_USDT = Decimal("15")
-NET_LOSS_TRIGGER_USDT = Decimal("7")
-LEVERAGE = Decimal("2")
-LOT_STEP = Decimal("0.01")
-TD_MODE = "isolated"
-ORD_TYPES = frozenset({"limit", "ioc"})
+GROSS_CAP_USDT = _RISK.gross_cap_usdt
+INITIAL_MARGIN_CAP_USDT = _RISK.initial_margin_cap_usdt
+NET_LOSS_TRIGGER_USDT = _RISK.net_loss_trigger_usdt
+LEVERAGE = _RISK.leverage
+LOT_STEP = _RISK.lot_step
+TD_MODE = _RISK.td_mode
+ORD_TYPES = frozenset(_TRADING.live_order_types)
 # Fat-finger ceiling. Not a risk-approved slippage buffer.
-MAX_SLIPPAGE = Decimal("0.25")
+MAX_SLIPPAGE = _TRADING.max_slippage_fraction
 # A check cannot treat a read older than this as fresh. This is not the
 # time between checks.
-MAX_AGE_MS = 120_000
+MAX_AGE_MS = _OPS.max_input_age_ms
 # Owner operating choice for this run. Not a scheduler and not a promise
 # that a check actually runs on time. Risk between checks is accepted.
-INTENDED_CHECK_INTERVAL_MS = 15 * 60 * 1000
+INTENDED_CHECK_INTERVAL_MS = _OPS.intended_check_interval_ms
 LIVE_CLEARANCE = False
+
+_CHECK_MINUTES = INTENDED_CHECK_INTERVAL_MS // 60_000
 
 # Names Jessie or the owner must set. Values in tests are not approvals.
 UNSETTLED_POLICY_INPUTS: tuple[tuple[str, str], ...] = (
@@ -55,16 +67,16 @@ UNSETTLED_POLICY_INPUTS: tuple[tuple[str, str], ...] = (
     ),
     (
         "max_slippage_fraction",
-        "IOC/limit price cap versus the mark, strictly above 0 and at most 0.25. "
-        "0.25 is a fat-finger ceiling, not a recommended buffer.",
+        f"IOC/limit price cap versus the mark, strictly above 0 and at most {MAX_SLIPPAGE}. "
+        f"{MAX_SLIPPAGE} is a fat-finger ceiling, not a recommended buffer.",
     ),
     (
         "max_input_age_ms",
-        "Maximum age of mark, position, bill, fee, tier, and leverage reads. Above 120000 ms is refused.",
+        f"Maximum age of mark, position, bill, fee, tier, and leverage reads. Above {MAX_AGE_MS} ms is refused.",
     ),
     (
         "acknowledge_between_check_risk",
-        "Must be true. This run is checked about every 15 minutes. Nothing watches the book between checks. "
+        f"Must be true. This run is checked about every {_CHECK_MINUTES} minutes. Nothing watches the book between checks. "
         "A leg can liquidate and the loss trigger is not evaluated in that gap. "
         "The process does not schedule the check and does not guarantee it runs on time.",
     ),
@@ -74,12 +86,12 @@ UNSETTLED_POLICY_INPUTS: tuple[tuple[str, str], ...] = (
     ),
     (
         "max_close_attempts",
-        "Close attempts before escalation, from 1 to 5. Exhaustion stops new orders.",
+        f"Close attempts before escalation, from 1 to {_TRADING.max_close_attempts}. Exhaustion stops new orders.",
     ),
     (
         "acknowledge_leg_can_liquidate_before_portfolio_stop",
         "Must be true. Each leg's isolated margin is a few USDT, so one leg can liquidate before "
-        "combined net loss reaches 7. Do not increase size or add collateral to change that.",
+        f"combined net loss reaches {NET_LOSS_TRIGGER_USDT}. Do not increase size or add collateral to change that.",
     ),
     (
         "acknowledge_public_tier_table",
@@ -107,11 +119,16 @@ class PilotLegSpec:
         return "long" if self.open_side == "buy" else "short"
 
 
-PILOT_LEGS: tuple[PilotLegSpec, ...] = (
-    PilotLegSpec("MU-USDT-SWAP", "buy", "sell", "0.01", frozenset({"", "long"}), frozenset({"", "long"})),
-    PilotLegSpec("LITE-USDT-SWAP", "buy", "sell", "0.01", frozenset({"", "long"}), frozenset({"", "long"})),
-    PilotLegSpec("COHR-USDT-SWAP", "buy", "sell", "0.02", frozenset({"", "long"}), frozenset({"", "long"})),
-    PilotLegSpec("QQQ-USDT-SWAP", "sell", "buy", "0.01", frozenset({"", "short"}), frozenset({"", "short"})),
+PILOT_LEGS: tuple[PilotLegSpec, ...] = tuple(
+    PilotLegSpec(
+        row.inst_id,
+        row.open_side,
+        row.close_side,
+        row.sz,
+        row.open_pos_sides,
+        row.close_pos_sides,
+    )
+    for row in _BOOK.legs
 )
 PILOT_LEG: dict[str, PilotLegSpec] = {row.inst_id: row for row in PILOT_LEGS}
 
@@ -159,25 +176,27 @@ def policy_problems(policy: PilotPolicy) -> tuple[str, ...]:
         problems.append("distance_to_liq_fraction is unset or outside (0, 1); this code does not choose it")
     slip = policy.max_slippage_fraction
     if not isinstance(slip, Decimal) or not slip.is_finite() or not (Decimal("0") < slip <= MAX_SLIPPAGE):
-        problems.append("max_slippage_fraction is unset or outside (0, 0.25]")
+        problems.append(f"max_slippage_fraction is unset or outside (0, {MAX_SLIPPAGE}]")
     age = policy.max_input_age_ms
     if not isinstance(age, int) or isinstance(age, bool) or not 0 < age <= MAX_AGE_MS:
-        problems.append("max_input_age_ms is unset or outside 1..120000")
-    if policy.entry_ord_type not in {"ioc", "limit"}:
+        problems.append(f"max_input_age_ms is unset or outside 1..{MAX_AGE_MS}")
+    if policy.entry_ord_type not in ORD_TYPES:
         problems.append("entry_ord_type must be ioc or limit")
     steps = policy.limit_rest_steps
+    rest_max = _TRADING.limit_rest_steps_max
     if policy.entry_ord_type == "limit":
-        if not isinstance(steps, int) or isinstance(steps, bool) or not 1 <= steps <= 20:
-            problems.append("limit_rest_steps is required for a limit entry and must be 1..20")
+        if not isinstance(steps, int) or isinstance(steps, bool) or not 1 <= steps <= rest_max:
+            problems.append(f"limit_rest_steps is required for a limit entry and must be 1..{rest_max}")
     elif steps is not None:
         problems.append("limit_rest_steps is only used when entry_ord_type is limit")
     attempts = policy.max_close_attempts
-    if not isinstance(attempts, int) or isinstance(attempts, bool) or not 1 <= attempts <= 5:
-        problems.append("max_close_attempts must be an integer from 1 to 5")
+    close_max = _TRADING.max_close_attempts
+    if not isinstance(attempts, int) or isinstance(attempts, bool) or not 1 <= attempts <= close_max:
+        problems.append(f"max_close_attempts must be an integer from 1 to {close_max}")
     if policy.acknowledge_leg_can_liquidate_before_portfolio_stop is not True:
         problems.append(
             "acknowledge_leg_can_liquidate_before_portfolio_stop is not true; "
-            "a leg can be liquidated before combined net loss reaches 7 USDT"
+            f"a leg can be liquidated before combined net loss reaches {NET_LOSS_TRIGGER_USDT} USDT"
         )
     if policy.acknowledge_public_tier_table is not True:
         problems.append(
@@ -185,7 +204,7 @@ def policy_problems(policy: PilotPolicy) -> tuple[str, ...]:
         )
     if policy.acknowledge_between_check_risk is not True:
         problems.append(
-            "acknowledge_between_check_risk is not true; checks are intended every 15 minutes, "
+            f"acknowledge_between_check_risk is not true; checks are intended every {_CHECK_MINUTES} minutes, "
             "nothing runs between them, and the schedule is not guaranteed"
         )
     return tuple(problems)
