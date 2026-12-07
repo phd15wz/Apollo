@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SKIP_PARTS = {"tests"}
 
 # Stage-2 signing lives only in these modules. Public market modules stay keyless.
-PRIVATE_MODULES = {"auth.py", "private.py", "guards.py", "private_cli.py"}
+PRIVATE_MODULES = {"auth.py", "private.py", "guards.py", "cli.py"}
 
 FORBIDDEN_SUBSTRINGS = (
     "OK-ACCESS-KEY",

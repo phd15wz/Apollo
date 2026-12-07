@@ -250,41 +250,21 @@ def test_live_smoke_place_cancel_needs_opt_in(monkeypatch: pytest.MonkeyPatch, c
     assert balance.total_eq_usd == 100.5
     assert "x-simulated-trading" not in transport.calls[1]["headers"]
 
-    placed, cancelled = client.smoke_place_cancel()
-    assert placed.ord_id == "312269865356374016"
-    assert cancelled.ord_id == placed.ord_id
-    assert "cancelling live order 312269865356374016" in capsys.readouterr().err
-    place_call = transport.calls[2]
-    cancel_call = transport.calls[3]
-    assert place_call["method"] == "POST"
-    assert place_call["path"] == "/api/v5/trade/order"
-    assert "x-simulated-trading" not in place_call["headers"]
-    place_body = place_call["body"].decode()
-    assert place_body == (
-        '{"instId":"BTC-USDT","ordType":"limit","px":"40000","side":"buy","sz":"0.001","tdMode":"cash"}'
-    )
-    assert place_call["headers"]["OK-ACCESS-SIGN"] == sign(
-        _SECRET, _TS, "POST", "/api/v5/trade/order", place_body
-    )
-    assert cancel_call["path"] == "/api/v5/trade/cancel-order"
-    assert "x-simulated-trading" not in cancel_call["headers"]
-    assert b'"instId":"BTC-USDT"' in cancel_call["body"]
-    assert len(transport.calls) == 4
+    with pytest.raises(LiveTradingDisabled, match="not a live name allowlist"):
+        client.smoke_place_cancel()
+    assert len(transport.calls) == 2
 
     monkeypatch.setenv("OKX_LIVE_TRADE", "1")
     monkeypatch.setenv("OKX_ALLOW_ORDERS", "1")
     monkeypatch.setenv("OKX_DEMO", "0")
     flagged_transport = FakeTransport()
-    flagged_transport.add("/api/v5/trade/order", ack)
-    flagged_transport.add("/api/v5/trade/cancel-order", ack)
     flagged, _clock = _client(flagged_transport, demo=False)
     assert flagged.demo is False
     assert flagged.allow_orders is True
     assert flagged.live_trade is True
-    flagged.smoke_place_cancel(px="10000")
-    assert "x-simulated-trading" not in flagged_transport.calls[0]["headers"]
-    assert b'"px":"10000"' in flagged_transport.calls[0]["body"]
-    assert flagged_transport.calls[1]["path"] == "/api/v5/trade/cancel-order"
+    with pytest.raises(LiveTradingDisabled, match="not a live name allowlist"):
+        flagged.smoke_place_cancel(px="10000")
+    assert flagged_transport.calls == []
 
     forced_off, _clock = _client(FakeTransport(), demo=False, allow_orders=True, live_trade=False)
     assert forced_off.live_trade is False
@@ -364,38 +344,11 @@ def test_live_swap_smoke_needs_opt_in_and_cash_still_passes(
     assert funding[0].ccy == "USDT"
     assert transport.calls[0]["path"] == "/api/v5/asset/balances"
 
-    cash_placed, cash_cancelled = client.smoke_place_cancel()
-    assert cash_placed.ord_id == cash_cancelled.ord_id
-    assert transport.calls[1]["body"] == (
-        b'{"instId":"BTC-USDT","ordType":"limit","px":"40000","side":"buy","sz":"0.001","tdMode":"cash"}'
-    )
-    assert transport.calls[2]["path"] == "/api/v5/trade/cancel-order"
-    assert b'"instId":"BTC-USDT"' in transport.calls[2]["body"]
-
-    placed, cancelled = client.smoke_swap_place_cancel()
-    assert placed.ord_id == "312269865356374016"
-    assert cancelled.ord_id == placed.ord_id
-    assert "cancelling live order 312269865356374016" in capsys.readouterr().err
-    place_call = transport.calls[3]
-    cancel_call = transport.calls[4]
-    place_body = place_call["body"].decode()
-    assert place_body == (
-        '{"instId":"BTC-USDT-SWAP","ordType":"limit","px":"40000","side":"buy","sz":"0.01","tdMode":"isolated"}'
-    )
-    assert "x-simulated-trading" not in place_call["headers"]
-    assert place_call["headers"]["OK-ACCESS-SIGN"] == sign(
-        _SECRET, _TS, "POST", "/api/v5/trade/order", place_body
-    )
-    assert cancel_call["path"] == "/api/v5/trade/cancel-order"
-    assert b'"instId":"BTC-USDT-SWAP"' in cancel_call["body"]
-    assert "x-simulated-trading" not in cancel_call["headers"]
-
-    lower_px, lower_cancelled = client.smoke_swap_place_cancel(px="10000")
-    assert lower_px.ord_id == lower_cancelled.ord_id
-    assert transport.calls[5]["body"] == (
-        b'{"instId":"BTC-USDT-SWAP","ordType":"limit","px":"10000",'
-        b'"side":"buy","sz":"0.01","tdMode":"isolated"}'
-    )
+    with pytest.raises(LiveTradingDisabled, match="not a live name allowlist"):
+        client.smoke_place_cancel()
+    with pytest.raises(LiveTradingDisabled, match="not a live name allowlist"):
+        client.smoke_swap_place_cancel()
+    assert len(transport.calls) == 1
 
     monkeypatch.setenv("OKX_READ_ONLY", "1")
     killed, _clock = _client(FakeTransport(), demo=False, allow_orders=True, live_trade=True)

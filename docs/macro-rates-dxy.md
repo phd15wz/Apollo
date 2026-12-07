@@ -78,7 +78,7 @@ A Yahoo-only print is never the sole reason a live order is sent or blocked. A b
 
 While the gate is on:
 
-- Allowed long size is half the size the existing risk caps would otherwise allow (Jessie's caps in `config/candidate_pool.yaml` and any tighter strategy cap). This spec adds no new numeric cap.
+- Allowed long size is half the size the existing risk caps would otherwise allow (Jessie's caps in `tools/okx/config/candidate_pool.yaml` and any tighter strategy cap). This spec adds no new numeric cap.
 - A new long that would increase exposure waits until the gate clears. This spec does not define an exit algorithm for a position already above that half-size cap.
 
 The gate is independent of `load_confirmed()` holidays and independent of the FOMC blackout flag. Either flag is sufficient for this action. This spec defines no stricter combined size.

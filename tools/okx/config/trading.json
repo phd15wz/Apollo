@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "default_order_type": "limit",
+  "close_order_type": "ioc",
+  "live_order_types": [
+    "ioc",
+    "limit"
+  ],
+  "market_orders_live": false,
+  "max_slippage_fraction": "0.25",
+  "default_chase_seconds": 30,
+  "max_chase_seconds": 120,
+  "chase_min_interval_ms": 250,
+  "max_close_attempts": 5,
+  "limit_rest_steps_max": 20,
+  "stop_loss": {
+    "method": "entry_to_liquidation_fraction",
+    "default_distance_to_liq_fraction": null,
+    "min_exclusive": "0",
+    "max_exclusive": "1",
+    "note": "The fraction is not chosen here. A command must pass one. This does not start a stop order."
+  }
+}

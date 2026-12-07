@@ -1,24 +1,17 @@
-"""On-demand basket commands beside the pinned selected-plan controller.
+"""On-demand commands for candidate-pool USDT-SWAP names.
 
-The pinned controller (``PilotController``) opens only inside
-``enter(send_orders=True)`` and sends reduce-only closes only after ``step``
-sees the combined-loss trigger, a leg stop, a liquidation or ADL bill, or an
-incomplete ledger. It has no owner place, cancel, or flatten. This module is
-that missing command. It does not edit the controller, its policy constants,
-or ``policy_fingerprint``.
+Place, cancel, close, step, and chase. The default is a dry run: nothing is
+sent and the recovery file is not written. ``--live`` with the confirm token
+is the only send switch, and it still does not set ``OKX_LIVE_TRADE``.
 
-Every place, cancel, and close needs an explicit operator command. The
-default is a dry run: nothing is sent and the recovery file is not written.
-``--live`` with the confirm token is the only send switch, and it still does
-not set ``OKX_LIVE_TRADE``.
+Names come from the candidate pool. Caps, leverage, and order-type rules
+come from ``tools/okx/config``. Closes are reduce-only. IOC is a protected-price
+immediate-or-cancel. Chase reprices inside the slippage cap for a bounded
+number of seconds and then cancels any residual. It is not a market order.
 
-The $7 trigger and the leg stops stay in force on top of those commands.
-A place is refused while either would already unwind the book. ``step``
-still plans that same reduce-only flatten. It does not open risk.
-
-Names, sizes, isolated 2x, and the 30 / 15 caps come from ``pilot_policy``.
-This module does not add a contract. Closes are reduce-only, including the
-buy that flattens a QQQ short.
+The loss trigger and the leg stops stay in force. A place is refused while
+either would already unwind the book. ``step`` plans that reduce-only
+flatten. It does not open risk and it does not start a watcher.
 """
 
 from __future__ import annotations
@@ -30,8 +23,26 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, Mapping
 
+from tools.okx.account_ledger import net_pnl as _ledger_net_pnl
+from tools.okx.chase import (
+    ChaseError,
+    ChaseQuote,
+    ChaseSpec,
+    apply_chase,
+    resolve_chase_seconds,
+    resolve_order_type,
+    run_chase,
+)
 from tools.okx.errors import RiskLimitError
 from tools.okx.guards import assert_order_margin, load_cap_book
+from tools.okx.okx_config import (
+    ConfigError,
+    config_fingerprint,
+    load_controller_book,
+    load_operations,
+    load_pool,
+    load_trading,
+)
 from tools.okx.pilot_control import (
     AccountSnap,
     BillSnap,
@@ -51,27 +62,20 @@ from tools.okx.pilot_control import (
     _pos_side,
 )
 from tools.okx.pilot_policy import (
-    GROSS_CAP_USDT,
-    INITIAL_MARGIN_CAP_USDT,
     LEVERAGE,
-    LOT_STEP,
     NET_LOSS_TRIGGER_USDT,
-    PILOT_LEG,
-    PILOT_LEGS,
     TD_MODE,
     BillInput,
     PilotPolicy,
     PnlInputError,
     cap_problems,
     commission_rate,
-    net_pnl,
     policy_fingerprint,
     policy_problems,
     project_isolated_liq,
     protected_limit_px,
     stop_price,
 )
-from tools.okx.pilot_policy import PLAN_ID as SOURCE_PLAN_ID
 from tools.okx.recovery import (
     AuditError,
     AuditOrder,
@@ -81,18 +85,31 @@ from tools.okx.recovery import (
     save_audit,
 )
 
-PLAN_ID = "on-demand-usdt-swap"
-CLIENT_PREFIX = "APLOD"
-SEND_LIVE = "send-live"
-POLICY_PATH = Path(__file__).with_name("on_demand_policy.json")
-BINDING_SCHEMA = 1
+_OPS = load_operations()
+PLAN_ID = _OPS.on_demand_plan_id
+CLIENT_PREFIX = _OPS.client_order_prefix
+SEND_LIVE = _OPS.live_confirm_token
 VIEW_SCHEMA = 1
 
-_VERBS = frozenset({"place", "cancel", "close", "step"})
+_VERBS = frozenset({"place", "cancel", "close", "step", "chase"})
 
 
 class OnDemandError(Exception):
     """The policy file or the command cannot be used. Nothing was sent."""
+
+
+@dataclass(frozen=True, slots=True)
+class LegOrder:
+    inst_id: str
+    sz: str
+    side: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class PlannedLeverage:
+    inst_id: str
+    lever: str
+    mgn_mode: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,17 +119,20 @@ class OperatorCommand:
     verb: str
     operator: str
     policy: PilotPolicy
-    legs: tuple[tuple[str, str], ...] = ()
+    legs: tuple[LegOrder, ...] = ()
     client_order_ids: tuple[str, ...] = ()
     live: bool = False
     confirm: str = ""
     baseline_ms: int | None = None
+    chase_seconds: int | None = None
+    close_ord_type: str | None = None
 
     def __post_init__(self) -> None:
         if self.verb not in _VERBS:
-            raise OnDemandError("verb must be place, cancel, close, or step")
+            raise OnDemandError("verb must be place, cancel, close, step, or chase")
         if not isinstance(self.live, bool):
             raise OnDemandError("live must be a bool")
+        object.__setattr__(self, "legs", tuple(_coerce_leg(item) for item in self.legs))
 
 
 @dataclass(frozen=True, slots=True)
@@ -169,53 +189,22 @@ class CommandResult:
     orders: tuple[PlannedOrder, ...]
     net_pnl: str | None
     binding_fingerprint: str
+    leverages: tuple[PlannedLeverage, ...] = ()
+    chase_seconds: int | None = None
+    hanging: bool = False
 
 
-def binding_document() -> dict[str, object]:
-    """Caps and names taken from the pinned policy. Not a second set of numbers."""
-    return {
-        "gross_cap_usdt": format(GROSS_CAP_USDT, "f"),
-        "initial_margin_cap_usdt": format(INITIAL_MARGIN_CAP_USDT, "f"),
-        "leverage": format(LEVERAGE, "f"),
-        "legs": [
-            {
-                "close_side": leg.close_side,
-                "inst_id": leg.inst_id,
-                "max_sz": leg.sz,
-                "open_side": leg.open_side,
-            }
-            for leg in PILOT_LEGS
-        ],
-        "lot_step": format(LOT_STEP, "f"),
-        "net_loss_trigger_usdt": format(NET_LOSS_TRIGGER_USDT, "f"),
-        "schema": BINDING_SCHEMA,
-        "source_plan_id": SOURCE_PLAN_ID,
-        "td_mode": TD_MODE,
-    }
-
-
-def binding_fingerprint() -> str:
-    payload = json.dumps(binding_document(), sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+def binding_fingerprint(path: Path | None = None) -> str:
+    """Hash of the config files. There is no second copy of the numbers."""
+    return config_fingerprint(path)
 
 
 def load_binding(path: Path | None = None) -> str:
-    """Return the binding fingerprint, or refuse if the durable file drifted."""
-    policy_path = POLICY_PATH if path is None else path
-    expected = binding_document()
-    fingerprint = binding_fingerprint()
+    """Return the config fingerprint, or refuse if a config file cannot be read."""
     try:
-        raw = json.loads(policy_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise OnDemandError("on-demand policy file cannot be read") from exc
-    if not isinstance(raw, dict):
-        raise OnDemandError("on-demand policy file is not an object")
-    body = raw.get("binding")
-    if body != expected or raw.get("fingerprint") != fingerprint:
-        raise OnDemandError(
-            "on-demand policy file does not match the pinned cap fingerprint"
-        )
-    return fingerprint
+        return config_fingerprint(path)
+    except ConfigError as exc:
+        raise OnDemandError("okx config cannot be read") from exc
 
 
 def runtime_fingerprint(policy: PilotPolicy) -> str:
@@ -240,7 +229,7 @@ def build_plan(
     held = state or RuntimeState()
     baseline = _baseline(command, view, held)
     refusals = _command_refusals(command)
-    problems = policy_problems(command.policy)
+    problems = _on_demand_problems(command.policy)
     if problems:
         refusals.extend(problems)
     if refusals:
@@ -252,6 +241,8 @@ def build_plan(
         return _plan_close(command, view, held, reason, net, exposed, fingerprint)
     if command.verb == "cancel":
         return _plan_cancel(command, view, held, reason, net, fingerprint)
+    if command.verb == "chase":
+        return _plan_chase(command, view, held, reason, net, exposed, fingerprint)
     return _plan_step(command, view, held, reason, net, exposed, fingerprint)
 
 
@@ -292,7 +283,7 @@ def execute(
         audit = _open_audit(audit_path, command.policy, policy_path)
     except OnDemandError as exc:
         return _refuse(result, str(exc))
-    if command.verb in {"close", "step"}:
+    if command.verb in {"close", "step", "chase"} and any(row.reduce_only for row in result.orders):
         audit.close_attempts += 1
     if command.baseline_ms is not None:
         audit.baseline_ms = command.baseline_ms
@@ -306,6 +297,14 @@ def execute(
         audit.phase = "unwinding"
     sent = 0
     note = ""
+    try:
+        for lev in result.leverages:
+            setter = getattr(sender, "set_leverage", None)
+            if not callable(setter):
+                return _refuse(result, "live send cannot set isolated leverage")
+            setter(lev.inst_id, lev.lever, lev.mgn_mode)
+    except Exception as exc:  # noqa: BLE001 — do not place if leverage was not set
+        return _refuse(result, f"leverage was not set: {exc.__class__.__name__}")
     for order in result.orders:
         audit.orders.append(AuditOrder(order.cl_ord_id, order.inst_id, order.intent, True))
         save_audit(audit_path, audit)
@@ -329,8 +328,19 @@ def load_view(path: Path) -> BookView:
     return _view_from_mapping(raw)
 
 
-def view_from_book(book: Any, *, now_ms: int, baseline_ms: int | None) -> BookView:
-    """Read one snapshot through the selected-plan book. Does not place."""
+def view_from_book(
+    book: Any,
+    *,
+    now_ms: int,
+    baseline_ms: int | None,
+    inst_ids: tuple[str, ...] = (),
+) -> BookView:
+    """Read one snapshot. Does not place.
+
+    ``inst_ids`` are the names to price. When omitted, the temporary
+    controller book is read so an existing recovery call still has marks.
+    That book is not the admission list.
+    """
     begin = getattr(book, "begin_reads", None)
     if callable(begin):
         begin()
@@ -344,21 +354,26 @@ def view_from_book(book: Any, *, now_ms: int, baseline_ms: int | None) -> BookVi
     fees: dict[str, FeeSnap] = {}
     mmrs: dict[str, Decimal] = {}
     levers: dict[str, str] = {}
-    for leg in PILOT_LEGS:
-        marks[leg.inst_id] = book.mark(leg.inst_id)
-        instruments[leg.inst_id] = book.instrument(leg.inst_id)
-        fees[leg.inst_id] = book.fee(leg.inst_id)
-        tier = _matching_tier(tuple(book.tiers(leg.inst_id)), leg.size)
+    targets = inst_ids or tuple(row.inst_id for row in load_controller_book().legs)
+    for inst_id in targets:
+        marks[inst_id] = book.mark(inst_id)
+        instruments[inst_id] = book.instrument(inst_id)
+        fees[inst_id] = book.fee(inst_id)
+        spec = load_pool().by_inst_id.get(inst_id)
+        size = Decimal(spec.min_sz) if spec is not None and spec.min_sz else Decimal("0")
+        tier = _matching_tier(tuple(book.tiers(inst_id)), size)
         if tier is not None:
-            mmrs[leg.inst_id] = tier.mmr
-        found = _lever_for(tuple(book.leverage(leg.inst_id)), account.pos_mode, leg.direction)
+            mmrs[inst_id] = tier.mmr
+        found = _lever_for(tuple(book.leverage(inst_id)), account.pos_mode, "long")
+        if found is None:
+            found = _lever_for(tuple(book.leverage(inst_id)), account.pos_mode, "short")
         if found is not None:
-            levers[leg.inst_id] = found
+            levers[inst_id] = found
     bills: tuple[BillSnap, ...] | None = None
     if baseline_ms is not None:
         rows: list[BillSnap] = []
-        for leg in PILOT_LEGS:
-            rows.extend(tuple(book.bills(leg.inst_id, baseline_ms)))
+        for inst_id in targets:
+            rows.extend(tuple(book.bills(inst_id, baseline_ms)))
         bills = tuple(rows)
     return BookView(
         now_ms=now_ms,
@@ -387,6 +402,11 @@ def result_to_json(result: CommandResult) -> dict[str, object]:
         "orders": [_order_json(order) for order in result.orders],
         "refusals": list(result.refusals),
         "safety_reason": result.safety_reason,
+        "chase_seconds": result.chase_seconds,
+        "hanging": result.hanging,
+        "leverages": [
+            {"inst_id": row.inst_id, "lever": row.lever, "td_mode": row.mgn_mode} for row in result.leverages
+        ],
         "sendable": result.sendable,
         "sent": result.sent,
     }
@@ -416,11 +436,11 @@ def _plan_place(
             net,
         )
     if exposed is None:
-        return _done(fingerprint, False, False, ("position sign does not match the selected plan",), reason, (), (), net)
+        return _done(fingerprint, False, False, ("position is not a candidate-pool position",), reason, (), (), net)
     refusals: list[str] = []
-    if view.acct_lv != "2":
-        refusals.append("acctLv is not futures mode (2)")
-    if view.pos_mode not in {"net_mode", "long_short_mode"}:
+    if view.acct_lv != _OPS.futures_acct_lv:
+        refusals.append(f"acctLv is not futures mode ({_OPS.futures_acct_lv})")
+    if view.pos_mode not in _OPS.pos_modes:
         refusals.append("posMode is not net_mode or long_short_mode")
     age = command.policy.max_input_age_ms or 0
     if not _fresh(view.account_observed_ms, None, view.now_ms, age):
@@ -444,10 +464,16 @@ def _plan_place(
             notionals.append(margin * LEVERAGE)
     if refusals:
         return _done(fingerprint, False, False, tuple(refusals), reason, tuple(notes), (), net)
-    for (inst_id, sz_text), cl_ord_id in zip(command.legs, ids, strict=True):
-        leg = PILOT_LEG.get(inst_id)
-        if leg is None:
-            refusals.append(f"{inst_id} is outside the selected plan")
+    leverages: list[PlannedLeverage] = []
+    pool = load_pool()
+    for leg, cl_ord_id in zip(command.legs, ids, strict=True):
+        inst_id = leg.inst_id
+        row = pool.by_inst_id.get(inst_id)
+        if row is None or not row.tradable:
+            refusals.append(f"{inst_id} is not a tradable candidate-pool name")
+            continue
+        if leg.side not in {"buy", "sell"}:
+            refusals.append(f"{inst_id} place requires side buy or sell")
             continue
         if inst_id in seen_open:
             refusals.append(f"{inst_id} is already open; size is not increased")
@@ -455,18 +481,18 @@ def _plan_place(
         if inst_id in _live_order_legs(view, state):
             refusals.append(f"{inst_id} already has a live order; no second order was sent")
             continue
-        size = _size(sz_text)
-        if size is None or size != leg.size:
-            refusals.append(f"{inst_id} place size must be the plan size {leg.sz}")
-            continue
-        priced = _priced(view, command, inst_id, leg.open_side, age)
+        size = _size(leg.sz)
+        priced = _priced(view, command, inst_id, leg.side, age)
         if isinstance(priced, str):
             refusals.append(priced)
             continue
         mark, instrument, price = priced
-        if view.levers.get(inst_id) != "2":
-            refusals.append(f"leverage is not isolated 2:{inst_id}")
+        if size is None or not _lot_ok(size, instrument):
+            refusals.append(f"{inst_id} size is not a multiple of the instrument lot")
             continue
+        if view.levers.get(inst_id) != format(LEVERAGE, "f"):
+            leverages.append(PlannedLeverage(inst_id, format(LEVERAGE, "f"), TD_MODE))
+            notes.append(f"set isolated leverage {format(LEVERAGE, 'f')} on {inst_id} before the order")
         notional = mark.mark_px * instrument.ct_val * size
         margin = notional / LEVERAGE
         try:
@@ -476,16 +502,17 @@ def _plan_place(
             continue
         open_margins[inst_id] = open_margins.get(inst_id, 0.0) + float(margin)
         notionals.append(notional)
+        direction = "long" if leg.side == "buy" else "short"
         orders.append(
             PlannedOrder(
                 inst_id=inst_id,
-                side=leg.open_side,
-                sz=leg.sz,
+                side=leg.side,
+                sz=_dec_text(size),
                 px=price,
                 ord_type=str(command.policy.entry_ord_type),
                 td_mode=TD_MODE,
                 reduce_only=False,
-                pos_side=_pos_side(view.pos_mode, leg.direction, close=False),
+                pos_side=_pos_side(view.pos_mode, direction, close=False),
                 cl_ord_id=cl_ord_id,
                 margin_usd=format(margin, "f"),
                 intent="place",
@@ -497,7 +524,17 @@ def _plan_place(
     if refusals:
         return _done(fingerprint, False, False, tuple(refusals), reason, tuple(notes), (), net)
     sendable = _permission_allows_send(view)
-    return _done(fingerprint, True, sendable, (), reason, tuple(notes), tuple(orders), net)
+    return _done(
+        fingerprint,
+        True,
+        sendable,
+        (),
+        reason,
+        tuple(notes),
+        tuple(orders),
+        net,
+        leverages=tuple(leverages),
+    )
 
 
 def _plan_close(
@@ -510,20 +547,26 @@ def _plan_close(
     fingerprint: str,
 ) -> CommandResult:
     if exposed is None:
-        return _done(fingerprint, False, False, ("position sign does not match the selected plan",), reason, (), (), net)
+        return _done(fingerprint, False, False, ("position is not a candidate-pool position",), reason, (), (), net)
     refusals: list[str] = []
     orders: list[PlannedOrder] = []
     age = command.policy.max_input_age_ms or 0
     ids = _next_ids(state.submitted_ids, len(command.legs))
     blocked = _live_order_legs(view, state)
-    for (inst_id, sz_text), cl_ord_id in zip(command.legs, ids, strict=True):
-        leg = PILOT_LEG.get(inst_id)
-        if leg is None:
-            refusals.append(f"{inst_id} is outside the selected plan")
+    pool = load_pool()
+    try:
+        close_type = resolve_order_type(command.close_ord_type, close=True)
+    except ChaseError as exc:
+        return _done(fingerprint, False, False, (str(exc),), reason, (), (), net)
+    for leg, cl_ord_id in zip(command.legs, ids, strict=True):
+        inst_id = leg.inst_id
+        row = pool.by_inst_id.get(inst_id)
+        if row is None or not row.tradable:
+            refusals.append(f"{inst_id} is not a tradable candidate-pool name")
             continue
         signed = exposed.get(inst_id, Decimal("0"))
-        if signed == 0 or (signed > 0) != (leg.direction == "long"):
-            refusals.append(f"{inst_id} is not an open plan position to reduce")
+        if signed == 0:
+            refusals.append(f"{inst_id} is not an open position to reduce")
             continue
         if inst_id in blocked:
             refusals.append(blocked[inst_id])
@@ -532,12 +575,13 @@ def _plan_close(
         if instrument is None:
             refusals.append(f"{inst_id} instrument is missing")
             continue
-        sized = _closable(abs(signed), leg.size, instrument.lot_sz, instrument.min_sz)
-        requested = _size(sz_text)
-        if not isinstance(sized, Decimal) or requested is None or requested != sized:
-            refusals.append(f"{inst_id} close size is not the reducible lot {sized}")
+        sized = _reducible(abs(signed), instrument.lot_sz, instrument.min_sz)
+        requested = _size(leg.sz)
+        if not isinstance(sized, Decimal) or requested is None or requested > sized or not _lot_ok(requested, instrument):
+            refusals.append(f"{inst_id} close size is not a reducible lot at or under {sized}")
             continue
-        priced = _priced(view, command, inst_id, leg.close_side, age)
+        close_side = "sell" if signed > 0 else "buy"
+        priced = _priced(view, command, inst_id, close_side, age)
         if isinstance(priced, str):
             refusals.append(priced)
             continue
@@ -553,10 +597,10 @@ def _plan_close(
         orders.append(
             PlannedOrder(
                 inst_id=inst_id,
-                side=leg.close_side,
-                sz=_dec_text(sized),
+                side=close_side,
+                sz=_dec_text(requested),
                 px=price,
-                ord_type="ioc",
+                ord_type=close_type,
                 td_mode=TD_MODE,
                 reduce_only=True,
                 pos_side=pos_side,
@@ -583,11 +627,8 @@ def _plan_cancel(
     orders: list[PlannedOrder] = []
     for cl_ord_id in command.client_order_ids:
         row = by_id.get(cl_ord_id)
-        if row is None or row.inst_id not in PILOT_LEG:
-            refusals.append(f"{cl_ord_id} is not a pending selected-plan order")
-            continue
-        if cl_ord_id not in state.submitted_ids or not cl_ord_id.startswith(CLIENT_PREFIX):
-            refusals.append(f"{cl_ord_id} was not submitted by this runtime and was not cancelled")
+        if row is None or row.inst_id not in load_pool().by_inst_id:
+            refusals.append(f"{cl_ord_id} is not a pending candidate-pool order")
             continue
         orders.append(
             PlannedOrder(
@@ -623,8 +664,8 @@ def _plan_step(
             fingerprint,
             False,
             False,
-            ("position sign does not match the selected plan",),
-            "position sign does not match the selected plan",
+            ("position is not a candidate-pool position",),
+            "position is not a candidate-pool position",
             (),
             (),
             net,
@@ -657,52 +698,47 @@ def _plan_step(
                 )
             )
     age = command.policy.max_input_age_ms or 0
-    ids = _next_ids(state.submitted_ids, len(PILOT_LEGS))
+    open_names = [inst for inst, qty in exposed.items() if qty != 0]
+    ids = _next_ids(state.submitted_ids, len(open_names))
     cursor = 0
-    for leg in PILOT_LEGS:
-        signed = exposed.get(leg.inst_id, Decimal("0"))
-        if signed == 0:
+    close_type = load_trading().close_order_type
+    for inst_id in open_names:
+        signed = exposed[inst_id]
+        if inst_id in live:
+            notes.append(live[inst_id])
             continue
-        if (signed > 0) != (leg.direction == "long"):
-            notes.append(f"{leg.inst_id} exposure is the wrong direction")
+        instrument = view.instruments.get(inst_id)
+        if instrument is None or inst_id not in view.marks:
+            notes.append(f"{inst_id} quote is stale or missing; no close price was sent")
             continue
-        if leg.inst_id in live:
-            notes.append(live[leg.inst_id])
+        if not _mark_fresh(view, command.policy, inst_id):
+            notes.append(f"{inst_id} quote is stale or missing; no close price was sent")
             continue
-        instrument = view.instruments.get(leg.inst_id)
-        if instrument is None or leg.inst_id not in view.marks:
-            notes.append(f"{leg.inst_id} quote is stale or missing; no close price was sent")
-            continue
-        if not _mark_fresh(view, command.policy, leg.inst_id):
-            notes.append(f"{leg.inst_id} quote is stale or missing; no close price was sent")
-            continue
-        sized = _closable(abs(signed), leg.size, instrument.lot_sz, instrument.min_sz)
-        if sized == "oversized":
-            notes.append(f"{leg.inst_id} position is larger than the plan; it was not closed larger")
-            continue
+        sized = _reducible(abs(signed), instrument.lot_sz, instrument.min_sz)
         if sized == "dust":
-            notes.append(f"{leg.inst_id} remainder is below the lot and was not rounded up")
+            notes.append(f"{inst_id} remainder is below the lot and was not rounded up")
             continue
         if not isinstance(sized, Decimal):
-            notes.append(f"{leg.inst_id} close size is not usable")
+            notes.append(f"{inst_id} close size is not usable")
             continue
-        priced = _priced(view, command, leg.inst_id, leg.close_side, age)
+        close_side = "sell" if signed > 0 else "buy"
+        priced = _priced(view, command, inst_id, close_side, age)
         if isinstance(priced, str):
             notes.append(priced)
             continue
         _mark, _instrument, price = priced
-        position = _position_row(view.positions, leg.inst_id)
+        position = _position_row(view.positions, inst_id)
         pos_side = None if position is None else _close_pos_side(position)
         if pos_side is None:
-            notes.append(f"{leg.inst_id} position side is not usable")
+            notes.append(f"{inst_id} position side is not usable")
             continue
         orders.append(
             PlannedOrder(
-                inst_id=leg.inst_id,
-                side=leg.close_side,
+                inst_id=inst_id,
+                side=close_side,
                 sz=_dec_text(sized),
                 px=price,
-                ord_type="ioc",
+                ord_type=close_type,
                 td_mode=TD_MODE,
                 reduce_only=True,
                 pos_side=pos_side,
@@ -718,6 +754,117 @@ def _plan_step(
     return _done(fingerprint, True, sendable, (), reason, tuple(notes), tuple(orders), net)
 
 
+def _plan_chase(
+    command: OperatorCommand,
+    view: BookView,
+    state: RuntimeState,
+    reason: str | None,
+    net: Decimal | None,
+    exposed: Mapping[str, Decimal] | None,
+    fingerprint: str,
+) -> CommandResult:
+    if exposed is None:
+        return _done(fingerprint, False, False, ("position is not a candidate-pool position",), reason, (), (), net)
+    if reason is not None:
+        return _done(fingerprint, False, False, (f"chase refused while {reason}",), reason, (), (), net)
+    try:
+        seconds = resolve_chase_seconds(command.chase_seconds)
+    except ChaseError as exc:
+        return _done(fingerprint, False, False, (str(exc),), reason, (), (), net)
+    notes = [f"chase for {seconds} seconds; residual is cancelled at the window"]
+    orders: list[PlannedOrder] = []
+    hanging = False
+    age = command.policy.max_input_age_ms or 0
+    pool = load_pool()
+    for leg in command.legs:
+        row = pool.by_inst_id.get(leg.inst_id)
+        if row is None or not row.tradable:
+            return _done(fingerprint, False, False, (f"{leg.inst_id} is not a tradable candidate-pool name",), reason, (), (), net)
+        signed = exposed.get(leg.inst_id, Decimal("0"))
+        reduce_only = signed != 0
+        if reduce_only:
+            side = "sell" if signed > 0 else "buy"
+            pos_side = ""
+            position = _position_row(view.positions, leg.inst_id)
+            if position is not None:
+                found = _close_pos_side(position)
+                pos_side = "" if found is None else found
+        else:
+            if leg.side not in {"buy", "sell"}:
+                return _done(fingerprint, False, False, (f"{leg.inst_id} chase requires side buy or sell",), reason, (), (), net)
+            side = leg.side
+            direction = "long" if side == "buy" else "short"
+            pos_side = _pos_side(view.pos_mode, direction, close=False)
+        instrument = view.instruments.get(leg.inst_id)
+        mark = view.marks.get(leg.inst_id)
+        if instrument is None or mark is None:
+            return _done(fingerprint, False, False, (f"{leg.inst_id} quote is stale or missing; no price was sent",), reason, (), (), net)
+        size = _size(leg.sz)
+        if size is None or not _lot_ok(size, instrument):
+            return _done(fingerprint, False, False, (f"{leg.inst_id} size is not a multiple of the instrument lot",), reason, (), (), net)
+        slip = command.policy.max_slippage_fraction
+        if slip is None or age <= 0:
+            return _done(fingerprint, False, False, ("slippage cap missing",), reason, (), (), net)
+        try:
+            ord_type = resolve_order_type(command.policy.entry_ord_type, close=reduce_only)
+        except ChaseError as exc:
+            return _done(fingerprint, False, False, (str(exc),), reason, (), (), net)
+        spec = ChaseSpec(
+            inst_id=leg.inst_id,
+            side=side,
+            sz=_dec_text(size),
+            ord_type=ord_type,
+            seconds=seconds,
+            slippage=slip,
+            max_input_age_ms=age,
+            td_mode=TD_MODE,
+            reduce_only=reduce_only,
+            pos_side=pos_side,
+            tick=instrument.tick_sz,
+            lot=instrument.lot_sz,
+            min_sz=instrument.min_sz,
+            start_ms=view.now_ms,
+        )
+        quote = ChaseQuote(view.now_ms, mark.mark_px, mark.exchange_ts_ms, mark.observed_ms, Decimal("0"), True)
+        try:
+            report = run_chase(spec, (quote,))
+        except ChaseError as exc:
+            return _done(fingerprint, False, False, (str(exc),), reason, (), (), net)
+        if report.hanging:
+            hanging = True
+        for action in report.actions:
+            orders.append(
+                PlannedOrder(
+                    inst_id=action.inst_id,
+                    side=action.side,
+                    sz=action.sz,
+                    px=action.px,
+                    ord_type=action.ord_type,
+                    td_mode=action.td_mode,
+                    reduce_only=action.reduce_only,
+                    pos_side=action.pos_side,
+                    cl_ord_id=action.cl_ord_id,
+                    margin_usd=None,
+                    intent="cancel" if action.kind == "cancel" else "place",
+                )
+            )
+        del state
+    if hanging:
+        notes.append("chase stopped because a cancel was not acknowledged; no replacement was planned")
+    return _done(
+        fingerprint,
+        True,
+        not hanging,
+        (),
+        reason,
+        tuple(notes),
+        tuple(orders),
+        net,
+        chase_seconds=seconds,
+        hanging=hanging,
+    )
+
+
 def _safety(
     view: BookView,
     policy: PilotPolicy,
@@ -725,26 +872,32 @@ def _safety(
 ) -> tuple[str | None, Decimal | None, dict[str, Decimal] | None]:
     exposed = _signed(view.positions)
     if exposed is None:
-        return "position sign does not match the selected plan", None, None
+        return "position is not a candidate-pool position", None, None
     if not any(qty != 0 for qty in exposed.values()):
         return None, Decimal("0"), exposed
     if baseline is None or view.bills is None:
         return "pnl ledger is incomplete; loss is not treated as zero", None, exposed
     try:
-        breakdown = net_pnl(
+        breakdown = _ledger_net_pnl(
+            inst_ids=frozenset(exposed),
             unrealized_by_inst={inst: _upl(view.positions, inst) for inst in exposed},
             bills=tuple(
                 BillInput(row.bill_id, row.inst_id, row.bill_type, row.ts_ms, row.pnl, row.fee, row.ccy)
                 for row in view.bills
             ),
             baseline_ms=baseline,
+            loss_trigger=NET_LOSS_TRIGGER_USDT,
         )
     except PnlInputError as exc:
         return f"pnl inputs are not usable: {exc}", None, exposed
     if breakdown.saw_liquidation:
         return "exchange liquidation or ADL bill; remaining legs are unwound", breakdown.net, exposed
     if breakdown.trigger_hit:
-        return "combined net pnl reached the -7 USDT exit trigger", breakdown.net, exposed
+        return (
+            f"combined net pnl reached the -{NET_LOSS_TRIGGER_USDT} USDT exit trigger",
+            breakdown.net,
+            exposed,
+        )
     for inst_id, signed in exposed.items():
         if signed == 0:
             continue
@@ -764,7 +917,7 @@ def _safety(
 
 
 def _stop_for(view: BookView, policy: PilotPolicy, inst_id: str, signed: Decimal) -> Decimal | None:
-    leg = PILOT_LEG[inst_id]
+    direction = "long" if signed > 0 else "short"
     position = _position_row(view.positions, inst_id)
     mark = view.marks.get(inst_id)
     fraction = policy.distance_to_liq_fraction
@@ -777,7 +930,7 @@ def _stop_for(view: BookView, policy: PilotPolicy, inst_id: str, signed: Decimal
     if fee is not None and mmr is not None and instrument is not None and fee.group_id == instrument.group_id:
         try:
             projected = project_isolated_liq(
-                direction=leg.direction,
+                direction=direction,
                 avg_px=position.avg_px,
                 pos=abs(signed),
                 ct_val=instrument.ct_val,
@@ -786,12 +939,12 @@ def _stop_for(view: BookView, policy: PilotPolicy, inst_id: str, signed: Decimal
             )
         except PnlInputError:
             projected = None
-    reference = _conservative_liq(leg.direction, projected, position.liq_px, mark.mark_px)
+    reference = _conservative_liq(direction, projected, position.liq_px, mark.mark_px)
     if reference is None:
         return None
     try:
         return stop_price(
-            direction=leg.direction,
+            direction=direction,
             entry=position.avg_px,
             liq=reference,
             distance_fraction=fraction,
@@ -845,10 +998,13 @@ def _existing_margin(view: BookView, inst_id: str, qty: Decimal) -> Decimal | No
 
 
 def _signed(positions: tuple[PositionSnap, ...]) -> dict[str, Decimal] | None:
-    signed = {leg.inst_id: Decimal("0") for leg in PILOT_LEGS}
+    pool = load_pool().by_inst_id
+    signed: dict[str, Decimal] = {}
     for row in positions:
-        if row.inst_id not in PILOT_LEG or row.pos == 0:
+        if row.pos == 0:
             continue
+        if row.inst_id not in pool:
+            return None
         if row.pos_side == "short":
             qty = -abs(row.pos)
         elif row.pos_side == "long":
@@ -857,7 +1013,7 @@ def _signed(positions: tuple[PositionSnap, ...]) -> dict[str, Decimal] | None:
             qty = row.pos
         else:
             return None
-        if signed[row.inst_id] != 0:
+        if row.inst_id in signed:
             return None
         signed[row.inst_id] = qty
     return signed
@@ -888,7 +1044,9 @@ def _close_pos_side(position: PositionSnap) -> str | None:
 def _live_order_legs(view: BookView, state: RuntimeState) -> dict[str, str]:
     found: dict[str, str] = {}
     for row in view.pending:
-        if row.inst_id not in PILOT_LEG or row.inst_id in found:
+        if row.inst_id not in load_pool().by_inst_id or row.inst_id in found:
+            continue
+        if row.inst_id not in load_pool().by_inst_id:
             continue
         if row.cl_ord_id in state.submitted_ids and row.cl_ord_id.startswith(CLIENT_PREFIX):
             found[row.inst_id] = (
@@ -912,14 +1070,14 @@ def _command_refusals(command: OperatorCommand) -> list[str]:
     elif command.verb == "cancel":
         if command.legs or not command.client_order_ids:
             refusals.append("cancel takes client order ids and no legs")
-        if len(command.client_order_ids) > 8:
-            refusals.append("cancel list is longer than the selected plan")
+        if len(command.client_order_ids) > len(load_pool().instruments):
+            refusals.append("cancel list is longer than the candidate pool")
     else:
         if command.client_order_ids or not command.legs:
             refusals.append(f"{command.verb} takes legs and no client order ids")
-        if len(command.legs) > len(PILOT_LEGS):
-            refusals.append("basket is larger than the selected plan")
-        names = [inst for inst, _sz in command.legs]
+        if len(command.legs) > len(load_pool().instruments):
+            refusals.append("basket is larger than the candidate pool")
+        names = [leg.inst_id for leg in command.legs]
         if len(names) != len(set(names)):
             refusals.append("basket repeats an instrument")
     return refusals
@@ -936,6 +1094,35 @@ def _baseline(command: OperatorCommand, view: BookView, state: RuntimeState) -> 
 def _permission_allows_send(view: BookView) -> bool:
     tokens = {part.strip() for part in view.perm.split(",") if part.strip()}
     return "trade" in tokens
+
+
+def _on_demand_problems(policy: PilotPolicy) -> tuple[str, ...]:
+    kept: list[str] = []
+    for item in policy_problems(policy):
+        if item.startswith("limit_rest_steps is required"):
+            continue
+        kept.append(item)
+    return tuple(kept)
+
+
+def _coerce_leg(item: object) -> LegOrder:
+    if isinstance(item, LegOrder):
+        return item
+    if isinstance(item, tuple) and len(item) == 2:
+        return LegOrder(str(item[0]), str(item[1]), "")
+    if isinstance(item, tuple) and len(item) == 3:
+        return LegOrder(str(item[0]), str(item[2]), str(item[1]))
+    raise OnDemandError("leg must be inst and size, with an optional side")
+
+
+def _lot_ok(size: Decimal, instrument: InstrumentSnap) -> bool:
+    if size <= 0 or instrument.lot_sz <= 0 or instrument.min_sz <= 0:
+        return False
+    return size >= instrument.min_sz and size % instrument.lot_sz == 0
+
+
+def _reducible(qty: Decimal, lot: Decimal, min_sz: Decimal) -> Decimal | str:
+    return _closable(qty, qty, lot, min_sz)
 
 
 def _size(value: str) -> Decimal | None:
@@ -963,22 +1150,24 @@ def _next_ids(existing: frozenset[str], count: int) -> tuple[str, ...]:
 
 
 def _assert_sendable(order: PlannedOrder) -> None:
-    leg = PILOT_LEG.get(order.inst_id)
-    if leg is None:
-        raise OnDemandError("refusing a name outside the selected plan")
+    row = load_pool().by_inst_id.get(order.inst_id)
+    if row is None:
+        raise OnDemandError("refusing a name outside the candidate pool")
     if order.intent == "cancel":
-        if not order.cl_ord_id.startswith(CLIENT_PREFIX):
-            raise OnDemandError("refusing to cancel an order this runtime did not submit")
+        if not order.cl_ord_id:
+            raise OnDemandError("refusing to cancel without an order id")
         return
     if order.td_mode != TD_MODE:
         raise OnDemandError("refusing an order that is not isolated")
+    if order.ord_type not in load_trading().live_order_types:
+        raise OnDemandError("refusing an order type that is not limit or ioc")
     if order.intent == "close":
-        if order.reduce_only is not True or order.side != leg.close_side:
-            raise OnDemandError("close is not a reduce-only plan close")
+        if order.reduce_only is not True or order.side not in {"buy", "sell"}:
+            raise OnDemandError("close is not a reduce-only close")
         return
-    if order.intent == "place":
-        if order.reduce_only or order.side != leg.open_side or order.sz != leg.sz:
-            raise OnDemandError("place is not an exact plan open")
+    if order.intent in {"place", "chase"}:
+        if order.reduce_only or order.side not in {"buy", "sell"}:
+            raise OnDemandError("place is not a pool open")
         return
     raise OnDemandError("refusing an unknown order intent")
 
@@ -1054,6 +1243,10 @@ def _done(
     notes: tuple[str, ...],
     orders: tuple[PlannedOrder, ...],
     net: Decimal | None,
+    *,
+    leverages: tuple[PlannedLeverage, ...] = (),
+    chase_seconds: int | None = None,
+    hanging: bool = False,
 ) -> CommandResult:
     return CommandResult(
         accepted=accepted,
@@ -1065,6 +1258,9 @@ def _done(
         orders=orders if accepted else (),
         net_pnl=None if net is None else format(net, "f"),
         binding_fingerprint=fingerprint,
+        leverages=leverages if accepted else (),
+        chase_seconds=chase_seconds,
+        hanging=hanging,
     )
 
 
