@@ -146,17 +146,24 @@
     .stat strong { font-size: 1.15rem; font-weight: 560; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
     .table-wrap {
       max-height: 34rem;
-      overflow: auto;
+      overflow-x: hidden;
+      overflow-y: auto;
       border: 1px solid var(--line);
       border-radius: 0.95rem;
       background: var(--bg-raise);
     }
     table { width: 100%; border-collapse: collapse; }
+    table.fit { table-layout: fixed; }
     th, td {
-      padding: 0.72rem 0.8rem;
+      padding: 0.55rem 0.4rem;
       text-align: left;
       border-bottom: 1px solid var(--line);
       white-space: nowrap;
+    }
+    table.fit th, table.fit td {
+      padding: 0.48rem 0.28rem;
+      font-size: 0.78rem;
+      overflow: hidden;
     }
     th {
       position: sticky;
@@ -164,26 +171,31 @@
       z-index: 1;
       background: #1a1e26;
       color: var(--faint);
-      font-size: 0.7rem;
+      font-size: 0.62rem;
       font-weight: 600;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.04em;
+      line-height: 1.25;
       text-transform: uppercase;
+      white-space: normal;
     }
     tbody tr:hover td { background: rgba(255, 255, 255, 0.025); }
     td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    td.clip { text-overflow: ellipsis; }
     td.up { color: var(--ok); }
     td.down, .meter-figures strong.down { color: var(--down); }
     .meter-figures strong.up { color: var(--ok); }
     input[data-target], input[data-price], input[data-chase], select[data-order-type] {
-      width: 7.2rem;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
       font: inherit;
+      font-size: 0.75rem;
       color: var(--ink);
-      padding: 0.35rem 0.5rem;
+      padding: 0.28rem 0.3rem;
       background: #0c0e12;
       border: 1px solid var(--line-strong);
       border-radius: 0.55rem;
     }
-    select[data-order-type] { width: 5.4rem; }
     input::placeholder { color: var(--faint); }
     table.hide-price .col-price, table.hide-chase .col-chase { display: none; }
     .actions { display: flex; gap: 0.65rem; margin: 1rem 0 0; }
@@ -262,7 +274,7 @@
     <section class="panel">
       <div class="panel-head"><h2>Holdings</h2></div>
       <div class="table-wrap">
-        <table>
+        <table class="fit" id="holdings-table">
           <thead>
             <tr>
               <th>Symbol</th>
@@ -276,8 +288,6 @@
               <th>Margin Mode</th>
               <th class="num">Liquidation</th>
               <th class="num">Average</th>
-              <th class="num">IM Ratio</th>
-              <th class="num">MM Ratio</th>
             </tr>
           </thead>
           <tbody id="holdings"></tbody>
@@ -289,11 +299,11 @@
       <div class="panel-head"><h2>Candidate pool</h2></div>
       <p class="note">Blank target shares means unchanged. 0 flattens that name. IOC is the default. LMT needs an order price. CHS uses the configured chase time when that field is blank.</p>
       <div class="table-wrap" id="pool-wrap">
-        <table id="pool-table" class="hide-price hide-chase">
+        <table id="pool-table" class="fit hide-price hide-chase">
           <thead>
             <tr>
               <th>Symbol</th>
-              <th>Name</th>
+              <th class="clip">Name</th>
               <th class="num">Current Price</th>
               <th class="num">Current Shares</th>
               <th class="num">Current Notional</th>
@@ -319,7 +329,7 @@
       <ul id="preview-notes"></ul>
       <ul id="preview-refusals"></ul>
       <div class="table-wrap">
-        <table>
+        <table class="fit">
           <thead>
             <tr>
               <th>Instrument</th>
@@ -358,21 +368,10 @@
       return number.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    function fmtRatio(value) {
-      if (value == null || value === "") return "—";
-      const number = Number(value);
-      if (!Number.isFinite(number)) return "—";
-      if (Math.abs(number) <= 1) {
-        return (number * 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
-      }
-      return fmt2(number);
-    }
-
     function cell(value, className, kind) {
       const td = document.createElement("td");
       if (className) td.className = className;
-      if (kind === "ratio") td.textContent = fmtRatio(value);
-      else if (className && className.indexOf("num") !== -1) td.textContent = fmt2(value);
+      if (className && className.indexOf("num") !== -1) td.textContent = fmt2(value);
       else td.textContent = text(value);
       if (kind === "pnl") {
         const number = numOrNull(value);
@@ -583,14 +582,12 @@
         tr.appendChild(cell(row.margin_mode));
         tr.appendChild(cell(row.liq_px, "num"));
         tr.appendChild(cell(row.avg_px, "num"));
-        tr.appendChild(cell(row.imr, "num", "ratio"));
-        tr.appendChild(cell(row.mmr, "num", "ratio"));
         holdings.appendChild(tr);
       });
       if (!(book.holdings || []).length) {
         const tr = document.createElement("tr");
         const td = document.createElement("td");
-        td.colSpan = 13;
+        td.colSpan = 11;
         td.textContent = "No open positions.";
         tr.appendChild(td);
         holdings.appendChild(tr);
@@ -604,7 +601,10 @@
       (book.rows || []).forEach((row) => {
         const tr = document.createElement("tr");
         tr.appendChild(cell(row.symbol));
-        tr.appendChild(cell(row.name));
+        const nameCell = cell(row.name);
+        nameCell.classList.add("clip");
+        nameCell.title = row.name || "";
+        tr.appendChild(nameCell);
         const price = cell(row.current_price, "num");
         price.setAttribute("data-last", row.inst_id);
         tr.appendChild(price);
