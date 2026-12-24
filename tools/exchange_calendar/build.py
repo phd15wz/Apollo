@@ -105,7 +105,9 @@ def _native_holiday_names(exchange: Exchange) -> dict[str, str]:
     for code in exchange.mcal_codes:
         calendar = mcal.get_calendar(code)
         try:
-            named = calendar.regular_holidays.holidays(exchange.start, exchange.end, return_name=True)
+            named = calendar.regular_holidays.holidays(
+                exchange.start, exchange.library_window_end, return_name=True
+            )
         except Exception:
             continue
         for ts, name in named.items():
@@ -165,8 +167,10 @@ def _mcal_sessions_and_closes(code: str, start: str, end: str, tz: str) -> tuple
 
 def library_closure_dates(exchange: Exchange) -> set[str]:
     """Weekday dates exchange_calendars treats as closed inside the exchange window."""
-    calendar = ec.get_calendar(exchange.ec_code, start=exchange.start, end=exchange.end)
-    return _weekday_closures(calendar.sessions, exchange.start, exchange.end)
+    calendar = ec.get_calendar(
+        exchange.ec_code, start=exchange.start, end=exchange.library_window_end
+    )
+    return _weekday_closures(calendar.sessions, exchange.start, exchange.library_window_end)
 
 
 def _status_for_closure(exchange: Exchange, date: str, native_closed: list[set[str]]) -> str:
@@ -187,18 +191,19 @@ def _status_for_early(exchange: Exchange, date: str, ec_close: str, native_close
 
 
 def _base_rows(exchange: Exchange) -> list[dict]:
-    calendar = ec.get_calendar(exchange.ec_code, start=exchange.start, end=exchange.end)
-    names = _holiday_names(calendar, exchange.start, exchange.end)
+    library_end = exchange.library_window_end
+    calendar = ec.get_calendar(exchange.ec_code, start=exchange.start, end=library_end)
+    names = _holiday_names(calendar, exchange.start, library_end)
     native_names = _native_holiday_names(exchange)
     native_closes = []
     native_closed = []
     for code in exchange.mcal_codes:
-        sessions, close_map = _mcal_sessions_and_closes(code, exchange.start, exchange.end, exchange.tz)
+        sessions, close_map = _mcal_sessions_and_closes(code, exchange.start, library_end, exchange.tz)
         native_closes.append(close_map)
-        native_closed.append(_weekday_closures(pd.DatetimeIndex(sorted(sessions)), exchange.start, exchange.end))
+        native_closed.append(_weekday_closures(pd.DatetimeIndex(sorted(sessions)), exchange.start, library_end))
 
     rows = []
-    for date in sorted(_weekday_closures(calendar.sessions, exchange.start, exchange.end)):
+    for date in sorted(_weekday_closures(calendar.sessions, exchange.start, library_end)):
         rows.append(
             {
                 "exchange": exchange.code,
@@ -263,16 +268,17 @@ def _base_rows(exchange: Exchange) -> list[dict]:
 def _library_claims(exchange: Exchange) -> list[tuple[str, set[str], dict[str, str]]]:
     """Return (library id, closed dates, close clock by session date) for disagreement checks."""
     claims = []
-    calendar = ec.get_calendar(exchange.ec_code, start=exchange.start, end=exchange.end)
-    ec_closed = _weekday_closures(calendar.sessions, exchange.start, exchange.end)
+    library_end = exchange.library_window_end
+    calendar = ec.get_calendar(exchange.ec_code, start=exchange.start, end=library_end)
+    ec_closed = _weekday_closures(calendar.sessions, exchange.start, library_end)
     ec_clocks = {}
     for session, close_ts in calendar.schedule["close"].items():
         label = pd.Timestamp(session).strftime("%Y-%m-%d")
         ec_clocks[label] = _local_clock(close_ts, exchange.tz, label)
     claims.append((f"exchange_calendars:{exchange.ec_code}", ec_closed, ec_clocks))
     for code in exchange.mcal_codes:
-        sessions, close_map = _mcal_sessions_and_closes(code, exchange.start, exchange.end, exchange.tz)
-        closed = _weekday_closures(pd.DatetimeIndex(sorted(sessions)), exchange.start, exchange.end)
+        sessions, close_map = _mcal_sessions_and_closes(code, exchange.start, library_end, exchange.tz)
+        closed = _weekday_closures(pd.DatetimeIndex(sorted(sessions)), exchange.start, library_end)
         claims.append((f"pandas_market_calendars:{code}", closed, close_map))
     return claims
 
@@ -408,6 +414,10 @@ def build_disagreements(rows: list[dict]) -> pd.DataFrame:
         for library, closed, clocks in claims:
             dates |= {day for day in closed if day >= exchange.start}
         for date in sorted(dates):
+            # Dataset windows can extend past the library calendars. A sourced
+            # 2027 SSE or KRX row is not a library disagreement.
+            if date > exchange.library_window_end:
+                continue
             row = by_key.get((code, date))
             dataset_closed = row is not None and row["event_type"] in CLOSURE_TYPES
             dataset_early = row is not None and row["event_type"] == "early_close"

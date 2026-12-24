@@ -4,8 +4,9 @@ These records are a snapshot, not a live scrape. ``refresh.py`` re-checks that
 the source URLs still respond and still contain the expected phrase. It does
 not invent dates when a fetch fails.
 
-SSE and KRX years after 2026 are intentionally absent. China and Korea publish
-the next year's schedule around December; those dates are not projected here.
+SSE and KRX 2027 dates come from the December notices recorded below. Later
+years stay absent until those notices are read. Library projections are not
+copied.
 """
 
 from dataclasses import dataclass
@@ -42,6 +43,16 @@ SSE_EN_URL = "https://english.sse.com.cn/start/trading/schedule/"
 SSE_2026_URL = (
     "https://www.sse.com.cn/disclosure/announcement/general/c/c_20251222_10802507.shtml"
 )
+SSE_2027_NEWS_URL = "https://www.thepaper.cn/newsDetail_forward_34770151"
+KRX_HOLIDAY_URL = (
+    "https://global.krx.co.kr/contents/GLB/05/0501/0501110000/GLB0501110000.jsp"
+)
+KRX_2027_LATE_OPEN_URL = "https://www.yna.co.kr/view/AKR20261217068000008"
+HKEX_CT_077_2026_URL = (
+    "https://www.hkex.com.hk/-/media/HKEX-Market/Services/Circulars-and-Notices/"
+    "Participant-and-Members-Circulars/SEHK/2026/ce_SEHK_CT_077_2026.pdf"
+)
+CME_TRADING_HOURS_URL = "https://www.cmegroup.com/trading-hours.html"
 HKEX_CT_166_2025_URL = (
     "https://www.hkex.com.hk/-/media/HKEX-Market/Services/Circulars-and-Notices/"
     "Participant-and-Members-Circulars/SEHK/2025/ce_SEHK_CT_166_2025.pdf"
@@ -152,7 +163,7 @@ CME_ABBREVIATED_EARLY_NOTE = (
 COMPLETE_CLOSURE_YEARS = {
     "NYSE": frozenset({2026, 2027, 2028}),
     "JPX": frozenset({2026, 2027}),
-    "SSE": frozenset({2024, 2025, 2026}),
+    "SSE": frozenset({2024, 2025, 2026, 2027}),
     "HKEX": frozenset(),
     "CME": frozenset(),
     "KRX": frozenset(),
@@ -448,7 +459,125 @@ def _sse_events() -> list[OfficialEvent]:
         ("2026-09-25", "2026-09-27", "Mid-Autumn Festival"),
         ("2026-10-01", "2026-10-07", "National Day"),
     ]
-    return _expand_ranges(english, SSE_EN_URL) + _expand_ranges(notice_2026, SSE_2026_URL)
+    rows = _expand_ranges(english, SSE_EN_URL) + _expand_ranges(notice_2026, SSE_2026_URL)
+    # 2027 notice 上证函〔2026〕4229号, published 2026-12-23. The SSE list page
+    # had not yet shown the notice when the draft was approved, so the weekday
+    # closures stay secondary-confirmed from news reproductions.
+    notice_2027 = [
+        ("2027-01-01", "2027-01-01", "New Year's Day"),
+        ("2027-02-05", "2027-02-12", "Chinese New Year"),
+        ("2027-04-05", "2027-04-05", "Qingming Festival"),
+        ("2027-05-03", "2027-05-05", "Labor Day"),
+        ("2027-06-09", "2027-06-09", "Dragon Boat Festival"),
+        ("2027-09-15", "2027-09-15", "Mid-Autumn Festival"),
+        ("2027-10-01", "2027-10-07", "National Day"),
+    ]
+    sse_2027_note = (
+        "SSE Notice 上证函〔2026〕4229号 (published 2026-12-23, per CSRC "
+        "证监办发〔2026〕105号), verbatim text verified via The Paper and Sina "
+        "Finance; sse.com.cn/disclosure/dealinstruc/closed/list/ not yet updated "
+        "as of 2026-12-23 07:40 PT."
+    )
+    for start, end, name in notice_2027:
+        for day in pd.bdate_range(start, end):
+            rows.append(
+                _secondary(
+                    "SSE",
+                    day.strftime("%Y-%m-%d"),
+                    "full_closure",
+                    name,
+                    SSE_2027_NEWS_URL,
+                    note=sse_2027_note,
+                )
+            )
+    return rows
+
+
+def _krx_official_events() -> list[OfficialEvent]:
+    """KRX facts from the Global KRX Market Closing(Holiday) list.
+
+    2027 rows were read from that list. 2026-12-31 is on the 2026 list.
+    Library projections are not used for 2027.
+    """
+    note_2027 = "KRX official Market Closing(Holiday) list, 2027 query (Global KRX), read 2026-12-10 PT"
+    named = [
+        ("2027-01-01", "New Year's Day", note_2027),
+        (
+            "2027-02-08",
+            "Seollal (New Year's Day by the lunar)",
+            note_2027 + ". KRX English label: Seollal (New Year's Day by the lunar)",
+        ),
+        (
+            "2027-02-09",
+            "Seollal (New Year's Day by the lunar) (substitute holiday)",
+            note_2027 + ". KRX English label: Substitution Holiday; Seollal fell Sat 2027-02-06",
+        ),
+        ("2027-03-01", "Independence Movement Day", note_2027),
+        (
+            "2027-05-03",
+            "Labor Day (substitute holiday)",
+            note_2027 + ". KRX English label: Substitution Holiday; Labor Day fell Sat 2027-05-01",
+        ),
+        ("2027-05-05", "Children's Day", note_2027),
+        ("2027-05-13", "Buddha's Birthday", note_2027),
+        (
+            "2027-07-19",
+            "Constitution Day (substitute holiday)",
+            note_2027 + ". KRX English label: Substitution Holiday; Constitution Day fell Sat 2027-07-17",
+        ),
+        (
+            "2027-08-16",
+            "National Liberation Day (substitute holiday)",
+            note_2027 + ". KRX English label: Substitution Holiday; Liberation Day fell Sun 2027-08-15",
+        ),
+        (
+            "2027-09-14",
+            "Chuseok (Korean Thanksgiving Day) (-1 day)",
+            note_2027 + ". KRX English label: Chuseok (Korean Thanksgiving)",
+        ),
+        (
+            "2027-09-15",
+            "Chuseok (Korean Thanksgiving Day)",
+            note_2027 + ". KRX English label: Chuseok (Korean Thanksgiving)",
+        ),
+        (
+            "2027-09-16",
+            "Chuseok (Korean Thanksgiving Day) (+1 day)",
+            note_2027 + ". KRX English label: Chuseok (Korean Thanksgiving)",
+        ),
+        (
+            "2027-10-04",
+            "Korean National Foundation Day (substitute holiday)",
+            note_2027 + ". KRX English label: Substitution Holiday; National Foundation Day fell Sun 2027-10-03",
+        ),
+        (
+            "2027-10-11",
+            "Hangul Proclamation Day (substitute holiday)",
+            note_2027 + ". KRX English label: Substitution Holiday; Hangul Day fell Sat 2027-10-09",
+        ),
+        (
+            "2027-12-27",
+            "Christmas (substitute holiday)",
+            note_2027 + ". KRX English label: Substitution Holiday; Christmas fell Sat 2027-12-25",
+        ),
+        ("2027-12-31", "End of Year Holiday", note_2027),
+    ]
+    rows = [
+        _closure("KRX", date, name, KRX_HOLIDAY_URL, note=note) for date, name, note in named
+    ]
+    rows.append(
+        _closure(
+            "KRX",
+            "2026-12-31",
+            "End of Year Holiday",
+            KRX_HOLIDAY_URL,
+            note=(
+                "KRX official Market Closing(Holiday) list (2026 query, Global KRX) "
+                "and KRX 2026-12-17 year-end market operating schedule announcement."
+            ),
+        )
+    )
+    return rows
 
 
 def _hkex_events() -> list[OfficialEvent]:
@@ -534,6 +663,46 @@ def _hkex_events() -> list[OfficialEvent]:
                 close_time="12:00",
                 status="official",
                 note=halfday_note,
+            )
+        )
+    # CT/077/26 lists the 2027 half-days. CT/191/26 confirms no afternoon
+    # session on 2027-02-05. 12:00 is the trading-hours half-day session.
+    hkex_2027_half_days = (
+        (
+            "2027-02-05",
+            "Lunar New Year's Eve",
+            "CT/077/26 (dated 2026-06-01): half-day trading day, Eve of Lunar New Year. "
+            "CT/191/26 (dated 2026-12-01): no afternoon trading session. 12:00 is the "
+            "half-day session on the HKEX securities trading-hours page; the circular "
+            "does not print the clock.",
+        ),
+        (
+            "2027-12-24",
+            "Christmas Eve",
+            "CT/077/26 (dated 2026-06-01): half-day trading day, Eve of Christmas Day. "
+            "12:00 is the half-day session on the HKEX securities trading-hours page; "
+            "the circular does not print the clock.",
+        ),
+        (
+            "2027-12-31",
+            "New Year's Eve",
+            "CT/077/26 (dated 2026-06-01): half-day trading day, Eve of New Year. "
+            "12:00 is the half-day session on the HKEX securities trading-hours page; "
+            "the circular does not print the clock.",
+        ),
+    )
+    for date, name, note in hkex_2027_half_days:
+        events.append(
+            OfficialEvent(
+                exchange="HKEX",
+                date=date,
+                event_type="early_close",
+                name=name,
+                source_url=HKEX_CT_077_2026_URL,
+                open_time="09:30",
+                close_time="12:00",
+                status="official",
+                note=note,
             )
         )
     return events
@@ -722,6 +891,19 @@ def _secondary_news_events() -> list[OfficialEvent]:
             open_time="10:00",
             close_time="15:30",
             note="Cites KRX; Jan 2 opens one hour late at 10:00",
+        ),
+        _secondary(
+            "KRX",
+            "2027-01-04",
+            "late_open",
+            "First business day of the year",
+            KRX_2027_LATE_OPEN_URL,
+            open_time="10:00",
+            close_time="15:30",
+            note=(
+                "Cites KRX 2026-12-17 year-end market schedule announcement; "
+                "Jan 4 opens one hour late at 10:00 KST (close unchanged at 15:30 KST)."
+            ),
         ),
         _secondary(
             "KRX",
@@ -1101,6 +1283,19 @@ def _cme_equity_index_events() -> list[OfficialEvent]:
             status="official",
             note=holiday_clearing,
         ),
+        _closure(
+            "CME",
+            "2027-03-26",
+            "Good Friday",
+            CME_TRADING_HOURS_URL,
+            status="official",
+            note=(
+                "CME Group Holiday and Trading Hours, 2027 Good Friday Notes: "
+                "'Thursday March 25th all markets have a regular close. No trading "
+                "for Friday March 26th trade date in observance of Good Friday.' "
+                "CME clearing advisory 2027 Good Friday is consistent."
+            ),
+        ),
         _cme_early(
             "2026-04-03",
             (
@@ -1255,6 +1450,9 @@ RESOLVED_OFFICIAL_CONFLICTS: frozenset[tuple[str, str, str]] = frozenset(
         ("HKEX", "2025-12-24", "pandas_market_calendars:HKEX"),
         ("HKEX", "2025-12-31", "pandas_market_calendars:HKEX"),
         ("HKEX", "2026-02-16", "pandas_market_calendars:HKEX"),
+        ("HKEX", "2027-02-05", "pandas_market_calendars:HKEX"),
+        ("HKEX", "2027-12-24", "pandas_market_calendars:HKEX"),
+        ("HKEX", "2027-12-31", "pandas_market_calendars:HKEX"),
         # KRX closures the XKRX library omitted. News cites the exchange notice.
         ("KRX", "2026-06-03", "exchange_calendars:XKRX"),
         ("KRX", "2026-07-17", "exchange_calendars:XKRX"),
@@ -1291,6 +1489,9 @@ RESOLVED_OFFICIAL_CONFLICTS: frozenset[tuple[str, str, str]] = frozenset(
         ("CME", "2024-03-29", "pandas_market_calendars:CME Globex Equity"),
         ("CME", "2025-04-18", "pandas_market_calendars:CME_Equity"),
         ("CME", "2025-04-18", "pandas_market_calendars:CME Globex Equity"),
+        # Official Good Friday 2027: native calendars keep an abbreviated session.
+        ("CME", "2027-03-26", "pandas_market_calendars:CME_Equity"),
+        ("CME", "2027-03-26", "pandas_market_calendars:CME Globex Equity"),
     }
 )
 
@@ -1308,6 +1509,7 @@ def official_events() -> list[OfficialEvent]:
         + _jpx_events()
         + _sse_events()
         + _hkex_events()
+        + _krx_official_events()
         + _secondary_news_events()
         + _cme_equity_index_events()
     )

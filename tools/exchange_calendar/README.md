@@ -18,7 +18,7 @@ python3 -m pytest tools/exchange_calendar/tests -q
 
 A normal refresh rewrites `holidays.csv`, `metadata.json` (`last_refreshed`), `disagreements.csv`, `fetch-log.json`, `last-diff.json`, and `versions/<dataset_version>/`. If a date before today changes in any column other than `retrieved_at`, the process also writes `past-changes.json` and exits 2. The new file is still written so the diff can be reviewed.
 
-Live fetches that fail stay in `metadata.json` under `open_items`. Official rows from the snapshot are kept. The refresh does not scrape a new SSE or KRX December notice; add that notice to `official.py` after reading it. Do not copy library projections for those future years.
+Live fetches that fail stay in `metadata.json` under `open_items`. Official rows from the snapshot are kept. The refresh does not scrape a new SSE or KRX December notice; add that notice to `official.py` after reading it. Do not copy library projections for those future years. SSE and KRX library rows still stop at 2026; 2027 rows are the sourced snapshot in `official.py`.
 
 ## Columns
 
@@ -32,6 +32,6 @@ Live fetches that fail stay in `metadata.json` under `open_items`. Official rows
 
 ## Tests
 
-`tests/test_quality.py` checks required fields, closure names, each exchange's library closures in every year from 2001, disagreement resolutions, the 2001-09 CME rows and the 2023-09-08 HKEX spot check, typhoon provenance, the SSE/KRX 2027 omission, staleness relative to today, and past-date diffs. `tests/test_page_dates.py` checks the official-page date parser and the refresh exit code for a disagreeing page. `tests/test_query.py` checks `load_confirmed`, including that Nasdaq queries equal NYSE, that the CSV has no Nasdaq rows, and that an unknown exchange name raises.
+`tests/test_quality.py` checks required fields, closure names, each exchange's library closures in every year from 2001, disagreement resolutions, the 2001-09 CME rows and the 2023-09-08 HKEX spot check, typhoon provenance, the sourced SSE/KRX 2027 rows, staleness relative to today, and past-date diffs. `tests/test_page_dates.py` checks the official-page date parser and the refresh exit code for a disagreeing page. `tests/test_query.py` checks `load_confirmed`, including that Nasdaq queries equal NYSE, that the CSV has no Nasdaq rows, and that an unknown exchange name raises.
 
 `tests/test_coverage.py` recomputes the library facts cited in the coverage note.

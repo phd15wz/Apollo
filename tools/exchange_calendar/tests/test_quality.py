@@ -184,8 +184,8 @@ def test_closure_names_come_from_sources_or_say_unnamed(dataset):
     unnamed = closures[closures["name"] == UNNAMED_CLOSURE]
     for code, group in unnamed.groupby("exchange"):
         spec = EXCHANGES[code]
-        calendar = ec.get_calendar(spec.ec_code, start=spec.start, end=spec.end)
-        library_names = set(_holiday_names(calendar, spec.start, spec.end))
+        calendar = ec.get_calendar(spec.ec_code, start=spec.start, end=spec.library_window_end)
+        library_names = set(_holiday_names(calendar, spec.start, spec.library_window_end))
         library_names |= set(_native_holiday_names(spec))
         leaked = sorted(set(group["date"]) & library_names)
         assert not leaked, f"{code} has a library name for unnamed closures {leaked[:5]}"
@@ -294,13 +294,65 @@ def test_weather_rows_need_an_official_hkex_source():
         validate_rows(pd.DataFrame([_row(event_type="weather_closure")], columns=COLUMNS))
 
 
-def test_sse_and_krx_future_year_not_invented(dataset):
+def test_sse_and_krx_2027_come_from_notices_not_library_projections(dataset):
     frame, _ = dataset
-    future = frame[frame["exchange"].isin(["SSE", "KRX"]) & frame["date"].str.startswith("2027")]
-    assert future.empty
-    # 2026 itself was already announced and is present.
+    sse = frame[(frame["exchange"] == "SSE") & frame["date"].str.startswith("2027")]
+    assert set(sse["date"]) == {
+        "2027-01-01",
+        "2027-02-05",
+        "2027-02-08",
+        "2027-02-09",
+        "2027-02-10",
+        "2027-02-11",
+        "2027-02-12",
+        "2027-04-05",
+        "2027-05-03",
+        "2027-05-04",
+        "2027-05-05",
+        "2027-06-09",
+        "2027-09-15",
+        "2027-10-01",
+        "2027-10-04",
+        "2027-10-05",
+        "2027-10-06",
+        "2027-10-07",
+    }
+    assert set(sse["status"]) == {"secondary-confirmed"}
+    assert set(sse["event_type"]) == {"full_closure"}
+    assert sse["source_url"].str.contains("thepaper.cn").all()
+
+    krx = frame[(frame["exchange"] == "KRX") & frame["date"].str.startswith("2027")]
+    closures = krx[krx["event_type"] == "full_closure"]
+    assert set(closures["date"]) == {
+        "2027-01-01",
+        "2027-02-08",
+        "2027-02-09",
+        "2027-03-01",
+        "2027-05-03",
+        "2027-05-05",
+        "2027-05-13",
+        "2027-07-19",
+        "2027-08-16",
+        "2027-09-14",
+        "2027-09-15",
+        "2027-09-16",
+        "2027-10-04",
+        "2027-10-11",
+        "2027-12-27",
+        "2027-12-31",
+    }
+    assert set(closures["status"]) == {"official"}
+    late = krx[krx["event_type"] == "late_open"]
+    assert list(late["date"]) == ["2027-01-04"]
+    assert late.iloc[0]["status"] == "secondary-confirmed"
+    assert (late.iloc[0]["open_time"], late.iloc[0]["close_time"]) == ("10:00", "15:30")
+    assert frame[(frame["exchange"] == "KRX") & (frame["date"] == "2027-11-18")].empty
+    # Library XKRX omits the 2027 Labor Day and Constitution Day substitutes.
+    library_2027 = {day for day in _library_closures("KRX") if day.startswith("2027")}
+    assert library_2027 == set()
     for exchange in ("SSE", "KRX"):
         assert frame[(frame["exchange"] == exchange) & frame["date"].str.startswith("2026")].shape[0] > 0
+        assert frame[(frame["exchange"] == exchange) & frame["date"].str.startswith("2028")].empty
 
 
 def test_cme_early_close_clocks_and_juneteenth_2027_stay_unverified(dataset):
@@ -318,6 +370,11 @@ def test_cme_early_close_clocks_and_juneteenth_2027_stay_unverified(dataset):
     assert juneteenth.iloc[0]["close_time"] == "12:00"
     assert juneteenth.iloc[0]["status"] == "unverified"
     assert "Juneteenth" in juneteenth.iloc[0]["name"]
+    good_friday = cme[cme["date"] == "2027-03-26"]
+    assert len(good_friday) == 1
+    assert good_friday.iloc[0]["event_type"] == "full_closure"
+    assert good_friday.iloc[0]["status"] == "official"
+    assert "trading-hours.html" in good_friday.iloc[0]["source_url"]
 
 
 def test_hkex_early_closes_use_library_hours_and_stay_unverified(dataset):
@@ -327,9 +384,16 @@ def test_hkex_early_closes_use_library_hours_and_stay_unverified(dataset):
     official = early[early["status"] == "official"]
     secondary = early[early["status"] == "secondary-confirmed"]
     unverified = early[early["status"] == "unverified"]
-    assert set(official["date"]) == {"2025-12-24", "2025-12-31", "2026-02-16"}
+    assert set(official["date"]) == {
+        "2025-12-24",
+        "2025-12-31",
+        "2026-02-16",
+        "2027-02-05",
+        "2027-12-24",
+        "2027-12-31",
+    }
     assert set(secondary["date"]) == {"2024-12-31", "2025-01-28"}
-    assert len(unverified) == 47
+    assert len(unverified) == 44
     before = early[early["date"] == "2001-12-24"].iloc[0]
     after = early[early["date"] == "2012-12-24"].iloc[0]
     assert (before["open_time"], before["close_time"]) == ("10:00", "12:30")
@@ -341,9 +405,10 @@ def test_krx_late_opens_are_unverified_and_never_official(dataset):
     late = frame[(frame["exchange"] == "KRX") & (frame["event_type"] == "late_open")]
     assert set(late["status"]) <= {"unverified", "secondary-confirmed"}
     assert set(late["open_time"]) == {"10:00"}
-    assert not frame[(frame["exchange"] == "KRX") & (frame["status"] == "official")].shape[0]
+    official = frame[(frame["exchange"] == "KRX") & (frame["status"] == "official")]
+    assert set(official["event_type"]) == {"full_closure"}
     sourced_late = late[late["status"] == "secondary-confirmed"]
-    assert set(sourced_late["date"]) == {"2024-01-02", "2025-01-02", "2026-01-02"}
+    assert set(sourced_late["date"]) == {"2024-01-02", "2025-01-02", "2026-01-02", "2027-01-04"}
 
 
 def test_krx_non_january_late_opens_come_from_the_csat_offset(dataset):
@@ -373,11 +438,14 @@ def test_hkex_2021_04_06_is_secondary_confirmed_from_the_terminal_calendar(datas
 
 def test_krx_year_end_closures_not_on_the_terminal_calendar_stay_unverified(dataset):
     frame, _ = dataset
-    for date in ("2022-12-30", "2026-12-31"):
-        matched = frame[(frame["exchange"] == "KRX") & (frame["date"] == date)]
-        assert len(matched) == 1, date
-        assert matched.iloc[0]["event_type"] == "full_closure"
-        assert matched.iloc[0]["status"] == "unverified"
+    matched = frame[(frame["exchange"] == "KRX") & (frame["date"] == "2022-12-30")]
+    assert len(matched) == 1
+    assert matched.iloc[0]["event_type"] == "full_closure"
+    assert matched.iloc[0]["status"] == "unverified"
+    year_end_2026 = frame[(frame["exchange"] == "KRX") & (frame["date"] == "2026-12-31")]
+    assert len(year_end_2026) == 1
+    assert year_end_2026.iloc[0]["event_type"] == "full_closure"
+    assert year_end_2026.iloc[0]["status"] == "official"
 
 
 def test_tier_b_terminal_source_label_is_allowed_without_a_url():

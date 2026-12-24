@@ -7,9 +7,9 @@ LIBRARY_SOURCE_URL = "https://github.com/gerrymanoim/exchange_calendars/tree/4.1
 PANDAS_MARKET_CALENDARS_URL = "https://github.com/rsheftel/pandas_market_calendars"
 
 # History starts in 2001 so the 2001-09-11 US closure is inside the dataset.
-# That is longer than the required 10 years. SSE and KRX stop at 2026 because
-# the following year's schedule is announced around December and is not copied
-# from library projections.
+# That is longer than the required 10 years. SSE and KRX dataset windows run
+# through 2027 after the December notices were read. Library rows still stop
+# at 2026 so a refresh does not copy SSE guesses or KRX projections.
 HISTORY_START = "2001-01-01"
 
 
@@ -28,6 +28,15 @@ class Exchange:
     tz: str
     detect_late_opens: bool = False
     note: str = ""
+    # Library calendars can stop before the dataset window. SSE 2027 rows come
+    # from the exchange notice: exchange_calendars refuses XSHG after 2026, and
+    # pandas_market_calendars SSE 2027 rules are guesses. KRX 2027 rows come
+    # from the official holiday list, not XKRX projections through 2050.
+    library_end: str = ""
+
+    @property
+    def library_window_end(self) -> str:
+        return self.library_end or self.end
 
 
 # Query names that share another exchange's rows. Nasdaq is not stored: both
@@ -78,9 +87,15 @@ EXCHANGES: dict[str, Exchange] = {
         mcal_codes=("SSE",),
         independent_mcal=True,
         start=HISTORY_START,
-        end="2026-12-31",
+        end="2027-12-31",
         tz="Asia/Shanghai",
-        note="exchange_calendars records XSHG holidays only through 2026. 2027 is omitted.",
+        library_end="2026-12-31",
+        note=(
+            "exchange_calendars records XSHG holidays only through 2026. "
+            "2027 weekday closures are from SSE Notice 上证函〔2026〕4229号 "
+            "(published 2026-12-23), stored secondary-confirmed because the "
+            "dates were verified from news reproductions of that notice."
+        ),
     ),
     "JPX": Exchange(
         code="JPX",
@@ -98,12 +113,15 @@ EXCHANGES: dict[str, Exchange] = {
         mcal_codes=(),
         independent_mcal=False,
         start=HISTORY_START,
-        end="2026-12-31",
+        end="2027-12-31",
         tz="Asia/Seoul",
         detect_late_opens=True,
+        library_end="2026-12-31",
         note=(
             "pandas_market_calendars XKRX is a mirror of exchange_calendars, "
-            "so agreement is not a second source. 2027 projections are omitted."
+            "so agreement is not a second source. 2027 closures are from the "
+            "Global KRX official list; the 2027-01-04 late open is "
+            "secondary-confirmed. Library projections through 2050 are not copied."
         ),
     ),
 }

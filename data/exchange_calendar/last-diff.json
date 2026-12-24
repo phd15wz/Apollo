@@ -1,20 +1,216 @@
 {
-  "as_of": "2026-10-14",
-  "past_change_count": 1,
+  "as_of": "2026-12-24",
+  "past_change_count": 0,
   "past": {
     "added": [],
+    "removed": [],
+    "changed": []
+  },
+  "future": {
+    "added": [
+      {
+        "exchange": "KRX",
+        "date": "2027-01-01",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "KRX",
+        "date": "2027-01-04",
+        "event_type": "late_open"
+      },
+      {
+        "exchange": "KRX",
+        "date": "2027-02-08",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "KRX",
+        "date": "2027-02-09",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "KRX",
+        "date": "2027-03-01",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "KRX",
+        "date": "2027-05-03",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "KRX",
+        "date": "2027-05-05",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "KRX",
+        "date": "2027-05-13",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "KRX",
+        "date": "2027-07-19",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "KRX",
+        "date": "2027-08-16",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "KRX",
+        "date": "2027-09-14",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "KRX",
+        "date": "2027-09-15",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "KRX",
+        "date": "2027-09-16",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "KRX",
+        "date": "2027-10-04",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "KRX",
+        "date": "2027-10-11",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "KRX",
+        "date": "2027-12-27",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "KRX",
+        "date": "2027-12-31",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "SSE",
+        "date": "2027-01-01",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "SSE",
+        "date": "2027-02-05",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "SSE",
+        "date": "2027-02-08",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "SSE",
+        "date": "2027-02-09",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "SSE",
+        "date": "2027-02-10",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "SSE",
+        "date": "2027-02-11",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "SSE",
+        "date": "2027-02-12",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "SSE",
+        "date": "2027-04-05",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "SSE",
+        "date": "2027-05-03",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "SSE",
+        "date": "2027-05-04",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "SSE",
+        "date": "2027-05-05",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "SSE",
+        "date": "2027-06-09",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "SSE",
+        "date": "2027-09-15",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "SSE",
+        "date": "2027-10-01",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "SSE",
+        "date": "2027-10-04",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "SSE",
+        "date": "2027-10-05",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "SSE",
+        "date": "2027-10-06",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "SSE",
+        "date": "2027-10-07",
+        "event_type": "full_closure"
+      }
+    ],
     "removed": [],
     "changed": [
       {
         "exchange": "CME",
-        "date": "2026-04-03",
+        "date": "2027-03-26",
+        "event_type": "full_closure"
+      },
+      {
+        "exchange": "HKEX",
+        "date": "2027-02-05",
         "event_type": "early_close"
+      },
+      {
+        "exchange": "HKEX",
+        "date": "2027-12-24",
+        "event_type": "early_close"
+      },
+      {
+        "exchange": "HKEX",
+        "date": "2027-12-31",
+        "event_type": "early_close"
+      },
+      {
+        "exchange": "KRX",
+        "date": "2026-12-31",
+        "event_type": "full_closure"
       }
     ]
-  },
-  "future": {
-    "added": [],
-    "removed": [],
-    "changed": []
   }
 }
