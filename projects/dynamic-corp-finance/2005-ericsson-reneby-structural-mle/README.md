@@ -16,7 +16,7 @@ Because leverage changes over the estimation window, historical average equity v
 ```text
 2005-ericsson-reneby-structural-mle/
 ├── README.md                          # Study overview, verification summary, and errata
-├── papers/                            # Gitignored: source PDF, converted Markdown, formula sheet
+├── papers/                            # Formula sheet (source PDF kept local/gitignored)
 └── scripts/
     └── ericsson_reneby_2005.py        # Zero-dependency stdlib Python replication & verification
 ```

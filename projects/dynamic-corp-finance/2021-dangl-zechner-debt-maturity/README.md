@@ -11,7 +11,7 @@ No co-author replication code is publicly archived (submitted June 2016, prior t
 ## Layout
 
 - `scripts/dangl_zechner_2021.py` — Zero-dependency Python stdlib implementation using normalized endpoint-centered power-law basis functions (exact conditioning at short maturities), simultaneous damped Newton solvers for full-rollover (`4×4`), 3-region (`m / interior / m`, `6×6`), and 4-region (`m / interior / m / 0`, `7×7`) Markov-perfect equilibria, critical-maturity finder, optimal leverage/maturity sweep, and scaled Monte Carlo simulation.
-- `papers/` *(gitignored)* — Source PDF, structured LaTeX formula reference (`dangl-zechner-2021-formulas.md`), and section Markdown conversion (`00`–`07`).
+- `papers/` — Structured LaTeX formula reference (`dangl-zechner-2021-formulas.md`) and bibliography (`07-references.md`); source PDF kept local/gitignored.
 
 ## Verification Summary (`python scripts/dangl_zechner_2021.py`)
 

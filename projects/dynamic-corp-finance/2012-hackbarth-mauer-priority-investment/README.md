@@ -28,7 +28,7 @@ This study extends the single-stage trade-off framework (Leland 1994) to a **two
 ├── README.md                      # Study overview and replication summary (tracked)
 ├── scripts/
 │   └── hackbarth_mauer_2012.py    # Zero-dependency Python replication & verification suite (tracked)
-└── papers/                        # Local PDF, formula reference, & converted Markdown notes (gitignored; backed up privately)
+└── papers/                        # Formula reference (source PDF kept local/gitignored)
 ```
 
 ### Run the Replication Suite

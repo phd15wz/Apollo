@@ -16,7 +16,7 @@
 ## Layout
 
 - `scripts/nikolov_whited_2014.py` — Zero-dependency Python stdlib implementation of Eqs. (1)–(10) and Appendix A.1–A.2: Tauchen (1986) log-AR(1) discretization, sub-grid Bellman VFI with Howard improvement and bilinear interpolation (`n_k = 15`, `n_c = 7` on `[0, k*]`, `n_e = 7`, `n_sub = 5`, `vfi_tol = 1e-7`), continuous-state panel simulation with within-firm variances (Appendix A.2.3), Table IV / Table VIII comparisons, and Appendix A.2 SMM recovery with synthetic-covariance sandwich SEs and cross-model Wald sanity check.
-- `papers/` *(gitignored)* — Source PDF, approved full-text paraphrased Markdown conversions (`00`–`06` and combined), and `nikolov-whited-2014-formulas.md`.
+- `papers/` — Formula reference (`nikolov-whited-2014-formulas.md`); source PDF kept local/gitignored.
 
 ---
 

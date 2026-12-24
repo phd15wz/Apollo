@@ -38,7 +38,7 @@ Leland (1994) unifies **risky debt pricing** and **optimal capital structure** i
 ├── README.md                # Study overview and replication summary (tracked)
 ├── scripts/
 │   └── leland_1994.py       # Zero-dependency Python replication & verification suite (tracked)
-└── papers/                  # Local PDF & converted Markdown notes (gitignored; backed up privately)
+└── papers/                  # Local study files (gitignored)
 ```
 
 ### Run the Replication Suite

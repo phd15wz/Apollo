@@ -20,7 +20,7 @@ Replication of Kogan, Leonid, and Dimitris Papanikolaou (2014), *"Growth Opportu
   - Tridiagonal finite-difference ODE solver for $G_1(\varepsilon), G_2(\varepsilon)$ (Eqs. 19–20) and stationary Gamma quadrature for investment-sector $\Gamma$ (Eq. 25, main-text convention).
   - Proposition 3 instantaneous excess returns and Eq. `(27)` $\beta^{imc}$ identity verification.
   - Weekly (`dt = 1/52`) multi-panel simulation (`3 × 400 firms × 50 yrs` after a `25-yr` burn-in) for Panel B / Model benchmarks across **Tables I, III, IV, V, VII, VIII, IX, X, and XII**.
-- `papers/` *(gitignored)* — Source PDF, full markdown conversion (`00-front-matter.md`–`08-references.md`), and `kogan-papanikolaou-2014-formulas.md`.
+- `papers/` — Formula reference (`kogan-papanikolaou-2014-formulas.md`) and bibliography (`08-references.md`); source PDF kept local/gitignored.
 
 ---
 

@@ -59,6 +59,5 @@ Run with standard-library Python (`python3 scripts/nikolov_schmid_steri_2019.py`
 ## 5. Files
 
 - `scripts/nikolov_schmid_steri_2019.py` — Zero-dependency Python solver and 6-section verification suite.
-- `papers/Nikolov_Dynamic_Corporate_Liq_WP.pdf` — Source May 19, 2017 working paper PDF (SSRN 2232538, 65 pp., gitignored).
-- `papers/nikolov-schmid-steri-2019-formulas.md` — LaTeX formula sheet (`(1)`–`(14)`, `(A1)`–`(A14)`), parameter/moment benchmarks, and documented WP errata (gitignored).
-- `papers/00-front-matter-and-intro.md` through `papers/04-tables-figures-and-references.md` — Full 65-page paraphrased Markdown conversion with individual `<!-- PAGE n -->` markers, all 11 tables, full Figure 1–4 captions, footnotes, and all 63 references (gitignored).
+- `papers/nikolov-schmid-steri-2019-formulas.md` — LaTeX formula sheet (`(1)`–`(14)`, `(A1)`–`(A14)`), parameter/moment benchmarks, and documented WP errata.
+- Source May 19, 2017 working paper PDF (SSRN 2232538, 65 pp.) is kept local and gitignored.

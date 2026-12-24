@@ -36,7 +36,7 @@ The printed *RFS* article omits numerical values for $(r, \tau, \beta)$, state/c
 ├── README.md                              # Study overview, benchmarks, and known drawbacks (tracked)
 ├── scripts/
 │   └── bazdresch_kahn_whited_2018.py      # Zero-dependency Python replication & verification suite (tracked)
-└── papers/                                # Local PDF, converted text, and formula notes (gitignored; backed up privately)
+└── papers/                                # Formula sheet (source PDF kept local/gitignored)
 ```
 
 ### Run the Replication Suite

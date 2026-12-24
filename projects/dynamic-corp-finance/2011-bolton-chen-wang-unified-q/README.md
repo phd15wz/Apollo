@@ -9,11 +9,8 @@ Replication of Patrick Bolton, Hui Chen, and Neng Wang (2011), *"A Unified Theor
 ```text
 2011-bolton-chen-wang-unified-q/
 ├── README.md
-├── papers/    # Source PDF, formula reference, and paraphrased section notes (gitignored)
-│   ├── Bolton, Chen and Wang (JF, 2011).pdf
-│   ├── bolton-chen-wang-2011-formulas.md
-│   ├── 00-front-matter.md ... 06-conclusion-and-references.md
-│   └── Bolton-Chen-Wang-Unified-q-2011.md
+├── papers/    # Formula reference (source PDF kept local/gitignored)
+│   └── bolton-chen-wang-2011-formulas.md
 └── scripts/
     └── bolton_chen_wang_2011.py
 ```

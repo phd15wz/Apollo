@@ -9,11 +9,8 @@ Replication of Peter M. DeMarzo and Zhiguo He (2021), *"Leverage Dynamics withou
 ```text
 2021-demarzo-he-leverage-dynamics/
 ├── README.md
-├── papers/    # Source PDF, formula reference, and paraphrased section notes (gitignored)
-│   ├── DEMARZO-LeverageDynamicswithout-2021.pdf
-│   ├── demarzo-he-2021-formulas.md
-│   ├── 00-front-matter.md ... 06-appendix-and-references.md
-│   └── DeMarzo-He-Leverage-Dynamics-2021.md
+├── papers/    # Formula reference (source PDF kept local/gitignored)
+│   └── demarzo-he-2021-formulas.md
 └── scripts/
     └── demarzo_he_2021.py
 ```

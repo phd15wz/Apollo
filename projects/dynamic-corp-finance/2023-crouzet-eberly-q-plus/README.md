@@ -2,7 +2,7 @@
 
 Replication and study of **Nicolas Crouzet and Janice C. Eberly**, *"Rents and Intangible Capital: A Q+ Framework,"* NBER Working Paper No. 28988 (July 2021); published in *The Journal of Finance*, Vol. 78, No. 4 (August 2023), pp. 1873–1916 (DOI: `10.1111/jofi.13231`).
 
-> **Source Scope & Code Availability:** The Markdown conversion (`papers/00`–`07`) and all Table 1–2 numerical benchmarks target the **July 2021 NBER WP 28988** PDF. The published August 2023 *JF* PDF (`Qplus_published.pdf` on Crouzet's Kellogg page) is noted for future alignment if desired. No official public replication code is posted on the authors' pages, NBER, GitHub, Dataverse, or openICPSR.
+> **Source Scope & Code Availability:** The formula sheet (`papers/crouzet-eberly-2023-formulas.md`) and all Table 1–2 numerical benchmarks target the **July 2021 NBER WP 28988** PDF. The published August 2023 *JF* PDF (`Qplus_published.pdf` on Crouzet's Kellogg page) is noted for future alignment if desired. No official public replication code is posted on the authors' pages, NBER, GitHub, Dataverse, or openICPSR.
 
 ---
 
@@ -27,7 +27,7 @@ For Apollo's equity-valuation engine, this directly complements **Peters & Taylo
 ├── README.md                              # Overview, verified benchmarks, and corrected WP errata
 ├── scripts/
 │   └── crouzet_eberly_2023.py             # Zero-dependency Python stdlib replication & verification
-└── papers/                                # Gitignored: WP PDF, formula sheet, and converted Markdown (00-07)
+└── papers/                                # Formula sheet (source WP PDF kept local/gitignored)
 ```
 
 ---
@@ -54,7 +54,7 @@ All verification checks pass (`exit 0`):
 
 ## 4. Printed Errata Corrected (NBER WP 28988, July 2021)
 
-The following five printed typos from the July 2021 NBER Working Paper were corrected in our converted Markdown files (`papers/`) and formula sheet, and marked with italicized erratum notes:
+The following five printed typos from the July 2021 NBER Working Paper were corrected in our formula sheet and marked with italicized erratum notes:
 
 | # | Location | Printed in NBER WP 28988 | Corrected |
 | :--- | :--- | :--- | :--- |

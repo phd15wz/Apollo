@@ -9,11 +9,8 @@ Replication of Nan Chen and S. G. Kou (2009), *"Credit Spreads, Optimal Capital 
 ```text
 2009-chen-kou-jump-credit-spreads/
 ├── README.md
-├── papers/    # Source PDF, formula reference, and paraphrased section notes (gitignored)
-│   ├── Chen_Kou_2009_Credit Spread.pdf
-│   ├── chen-kou-2009-formulas.md
-│   ├── 00-front-matter.md ... 05-appendices-and-references.md
-│   └── Chen-Kou-Credit-Spreads-2009.md
+├── papers/    # Formula reference (source PDF kept local/gitignored)
+│   └── chen-kou-2009-formulas.md
 └── scripts/
     └── chen_kou_2009.py
 ```

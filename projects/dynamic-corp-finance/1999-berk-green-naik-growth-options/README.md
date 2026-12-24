@@ -20,7 +20,7 @@ Replication of **Berk, Jonathan B., Richard C. Green, and Vasant Naik (1999)**, 
   - Exact bond-option pricing and one-step expectations for constant $I$ (eqs. 28–30, 37–39; Lemma B.5) and stochastic investment scale $I(t)$ (Appendix A, Propositions A.2–A.3; Lemmas B.6–B.10).
   - Simpson-accelerated growth-option integrator and 4-point cubic interpolation grid (cross-checked against brute-force $400 \times 950$ double sums to `< 1e-5` relative error).
   - Conditional expected-return identities (eqs. 40–45), Figure 1 constant-$\beta$ error surface, Table II–III 50-firm $\times$ 20,000-month simulation, and representative Table IV Fama–MacBeth + Figure 6 momentum/contrarian diagnostics.
-- `papers/` *(gitignored, backed up privately)* — Source PDF, formula reference & verification spec, and full-text Markdown conversion.
+- `papers/` — Formula reference (`berk-green-naik-1999-formulas.md`) and bibliography (`10-references.md`); source PDF kept local/gitignored.
 
 ---
 

@@ -9,7 +9,7 @@ This study replicates the continuous-time / discrete-time real-options model of 
 ## Layout
 
 - `scripts/schwartz_moon_2000.py` — Zero-dependency Python stdlib implementation of Eqs. (6)–(10) and (16)–(20), closed-form Table 4 revenue distributions, synchronized CRN + antithetic Monte Carlo valuation, Table 2 yearly bankruptcy profile, 8-variant level ablation audit, Table 3 sensitivities, Eq. (16) volatility, and $\eta_0$ sweep (Figures 7–8).
-- `papers/` *(gitignored)* — Source PDF, full-text Markdown conversion, and formula & benchmark reference.
+- `papers/` — Formula & benchmark reference (`schwartz-moon-2000-formulas.md`); source PDF kept local/gitignored.
 
 ## Usage
 

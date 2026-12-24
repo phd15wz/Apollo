@@ -14,7 +14,7 @@ Hennessy & Whited (2007) formulate a discrete-time dynamic corporate finance mod
   - Nested Bellman value-function iteration with Howard policy improvement (Eqs. 6–13), endogenous default schedule $\underline{w}(z') = V^{-1}(0, z')$ (Eqs. 14–16), and exact discrete-state equilibrium bond yield $\tilde{r}(k', b', z)$ (Eqs. 17–20).
   - Artificial-panel simulator for Tables I & IV moments and Eq. (35) elasticities (Table VII).
   - Appendix B SMM estimator (bounded Nelder–Mead with common random numbers, finite-difference Jacobian standard errors, and Hansen $\chi^2$ overidentification test).
-- `papers/` *(gitignored; backed up privately)* — Source PDF, structured LaTeX formula reference, approved Markdown conversion, and cross-review logs (`REVIEW_BY_GROK.md`, `REVIEW_BY_AG.md`).
+- `papers/` — Structured LaTeX formula reference (`hennessy-whited-2007-formulas.md`); source PDF kept local/gitignored.
 
 ## Running the Verification Suite
 
