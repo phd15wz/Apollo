@@ -21,3 +21,16 @@ data/macro/
 tools/macro/data/
 tools/macro/cache/
 
+# Research paper PDFs and raw/cached datasets — back up to Google Drive and keep
+# local working copies in ~/.cache/apollo/research (RESEARCH_DATA_DIR) or data/research/.
+# These entries catch accidental in-repo commits.
+.research-data/
+research-data/
+data/research/
+projects/**/papers/
+projects/**/raw/
+projects/**/cache/
+projects/**/*.pdf
+projects/**/*.parquet
+
+
