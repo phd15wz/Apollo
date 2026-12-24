@@ -41,7 +41,7 @@ Status:
 - `unverified` — one library only, the libraries disagree, or the only `pandas_market_calendars` calendar is a mirror. Remaining KRX year-end closures not on that settlement calendar, KRX late opens, and disagreed CME rows stay in this bucket.
 - `pending` — reserved for a future SSE or KRX year after an announcement says the schedule is not final. Do not create dated rows for a year that has not been announced.
 
-History in the file starts at 2001-01-01 (more than ten years before 2026-10-11) and has a closure in every year from 2001 through 2025 for each exchange. Upcoming rows stop at the last year the chosen library can build, except SSE and KRX, which stop at 2026.
+History in the file starts at 2001-01-01 (more than ten years before 2026-10-11) and has a closure in every year from 2001 through 2025 for each exchange. Upcoming rows stop at the last year the chosen library can build, except SSE and KRX, whose 2027 rows come from the December notices rather than library projections.
 
 ## When you need a date
 
@@ -68,7 +68,7 @@ nasdaq = load_confirmed(exchange="Nasdaq")  # same rows as NYSE
 
 ## SSE and KRX next year
 
-China and Korea publish the next year's schedule around December. Do not fill the following year from `exchange_calendars`, from `pandas_market_calendars`, or from a rule of thumb. `exchange_calendars` 4.13.2 refuses SSE dates after 2026. Its KRX calendar will project through 2050, and `pandas_market_calendars` SSE uses guessed rules from 2027. None of that belongs in the dataset. Leave the year out until an official notice has been read and added to `tools/exchange_calendar/official.py`. If a row is ever added before the notice is final, its status is `pending`.
+China and Korea publish the next year's schedule around December. Do not fill the following year from `exchange_calendars`, from `pandas_market_calendars`, or from a rule of thumb. `exchange_calendars` 4.13.2 refuses SSE dates after 2026. Its KRX calendar will project through 2050, and `pandas_market_calendars` SSE uses guessed rules from 2027. None of that belongs in the dataset. 2027 SSE and KRX rows are in `tools/exchange_calendar/official.py` from the notices that were read. Leave a later year out until its notice has been read and added there. If a row is ever added before the notice is final, its status is `pending`.
 
 ## Refresh
 
@@ -108,4 +108,4 @@ A library closure in a year whose fetched official list is complete, and that th
 - Do not add a typhoon or black-rainstorm row from a news article. Fetch the HKEX market-communications notice, or leave the row unverified and not typed as `typhoon_*` or `weather_closure`.
 - Do not type a rainstorm closure as `typhoon_closure`. Use `weather_closure`.
 - Do not present CME 2001-09-13 as confirmed. 2001-09-11 and 2001-09-12 are `secondary-confirmed` from Mondovisione CME-release mirrors; they are not `official`. Every tested CME library calendar still treats 2001-09-11 to 2001-09-14 as sessions.
-- Do not mark HKEX half-days or KRX CSAT late opens as `official` without a fetched page that names the date. Circular CT/166/2025 names 2025-12-24, 2025-12-31, and 2026-02-16. The HKEX trading-hours page names no dates. The KRX pages were shells.
+- Do not mark HKEX half-days or KRX CSAT late opens as `official` without a fetched page that names the date. Circular CT/166/2025 names 2025-12-24, 2025-12-31, and 2026-02-16. Circular CT/077/26 names 2027-02-05, 2027-12-24, and 2027-12-31. The HKEX trading-hours page names no dates. The KRX pages were shells.
