@@ -84,17 +84,23 @@ def equity_series_for_mle(
     *,
     as_of: Optional[str] = None,
     window: Optional[int] = None,
+    use_adjusted: bool = False,
 ) -> List[Tuple[str, float]]:
     """Build ``[(trade_date, market_cap)]`` series for Ericsson & Reneby (2005) MLE.
 
-    Uses unadjusted close * shares_outstanding (total equity value in USD).
+    Yahoo v8 ``close`` is split-adjusted (historical shares assumed constant over the
+    window; pass historical share counts externally if major equity issuance occurred).
+    Set ``use_adjusted=True`` to use dividend-and-split-adjusted ``adj_close``.
     """
     if shares_outstanding <= 0.0:
         raise ValueError(f"shares_outstanding must be positive, got {shares_outstanding}")
     filtered = filter_bars_as_of(bars, as_of=as_of)
     if window is not None and window > 0 and len(filtered) > window:
         filtered = filtered[-window:]
-    return [(b.trade_date, b.close * shares_outstanding) for b in filtered]
+    return [
+        (b.trade_date, (b.adj_close if use_adjusted else b.close) * shares_outstanding)
+        for b in filtered
+    ]
 
 
 def summarize_market_history(

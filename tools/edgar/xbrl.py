@@ -76,6 +76,27 @@ METRIC_SPECS: Dict[str, MetricSpec] = {
         "USD",
         (("us-gaap", "NetIncomeLoss"),),
     ),
+    "stock_based_compensation": (
+        "flow",
+        "USD",
+        (
+            ("us-gaap", "ShareBasedCompensation"),
+            ("us-gaap", "AllocatedShareBasedCompensationExpense"),
+        ),
+    ),
+    "rnd_expense": (
+        "flow",
+        "USD",
+        (
+            ("us-gaap", "ResearchAndDevelopmentExpense"),
+            ("us-gaap", "ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost"),
+        ),
+    ),
+    "remaining_performance_obligations": (
+        "instant",
+        "USD",
+        (("us-gaap", "RevenueRemainingPerformanceObligation"),),
+    ),
     # --- Cash Flow Statement (flow) ---
     "operating_cash_flow": (
         "flow",
@@ -449,23 +470,37 @@ def compute_derived_summary(
         pt = snapshot.get(key)
         return pt.value if pt is not None else None
 
-    cash = val("cash_and_equivalents")
+    cash_pt = snapshot.get("cash_and_equivalents")
+    cash = cash_pt.value if cash_pt is not None else None
     st_inv = val("short_term_investments")
-    total_cash = (
-        (cash or 0.0) + (st_inv or 0.0)
-        if (cash is not None or st_inv is not None)
-        else None
-    )
+    if cash_pt is not None and cash_pt.xbrl_tag == "CashCashEquivalentsAndShortTermInvestments":
+        total_cash: Optional[float] = cash
+    elif cash is not None or st_inv is not None:
+        total_cash = (cash or 0.0) + (st_inv or 0.0)
+    else:
+        total_cash = None
 
     st_debt = val("short_term_debt")
-    lt_debt = val("long_term_debt")
+    lt_debt_pt = snapshot.get("long_term_debt")
+    lt_debt = lt_debt_pt.value if lt_debt_pt is not None else None
     combined_debt = val("total_debt_combined")
-    if st_debt is not None and lt_debt is not None:
+    lt_includes_current = (
+        lt_debt_pt is not None
+        and lt_debt_pt.xbrl_tag in ("LongTermDebt", "LongTermDebtAndCapitalLeaseObligations")
+    )
+    lt_includes_leases = (
+        lt_debt_pt is not None
+        and lt_debt_pt.xbrl_tag == "LongTermDebtAndCapitalLeaseObligations"
+    )
+
+    if st_debt is not None and lt_debt is not None and not lt_includes_current:
         total_debt: Optional[float] = st_debt + lt_debt
     elif combined_debt is not None:
         total_debt = combined_debt
-    elif st_debt is not None or lt_debt is not None:
-        total_debt = (st_debt or 0.0) + (lt_debt or 0.0)
+    elif lt_debt is not None:
+        total_debt = lt_debt
+    elif st_debt is not None:
+        total_debt = st_debt
     else:
         total_debt = None
 
@@ -481,6 +516,12 @@ def compute_derived_summary(
         if any(v is not None for v in lease_vals)
         else None
     )
+    if lt_includes_leases and total_leases is not None:
+        # Guard against double-counting finance/capital leases already inside total_debt
+        fin_leases = (val("finance_lease_liability_current") or 0.0) + (
+            val("finance_lease_liability_noncurrent") or 0.0
+        )
+        total_leases = max(0.0, total_leases - fin_leases)
 
     net_debt = (
         total_debt - total_cash
@@ -495,6 +536,12 @@ def compute_derived_summary(
     ocf = val("operating_cash_flow")
     capex = val("capex")
     free_cash_flow = ocf - capex if (ocf is not None and capex is not None) else None
+    sbc = val("stock_based_compensation")
+    fcf_less_sbc = (
+        free_cash_flow - sbc
+        if (free_cash_flow is not None and sbc is not None)
+        else None
+    )
 
     tax_exp = val("income_tax_expense")
     pretax = val("pretax_income")
@@ -511,5 +558,9 @@ def compute_derived_summary(
         "net_debt": net_debt,
         "ebitda": ebitda,
         "free_cash_flow": free_cash_flow,
+        "fcf_less_sbc": fcf_less_sbc,
+        "stock_based_compensation": sbc,
+        "rnd_expense": val("rnd_expense"),
+        "rpo": val("remaining_performance_obligations"),
         "effective_tax_rate": effective_tax_rate,
     }

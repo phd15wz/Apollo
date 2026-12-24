@@ -98,7 +98,8 @@ def summarize_credit_regime(
     stress_signals = (
         (usrec is not None and usrec >= 0.5)
         or (hy_bps is not None and hy_bps >= 500.0)
-        or (vix is not None and vix >= 25.0)
+        or (bbb_bps is not None and bbb_bps >= 200.0)
+        or (hy_bps is not None and hy_bps >= 425.0 and vix is not None and vix >= 25.0)
     )
     has_any_regime_input = any(x is not None for x in (usrec, hy_bps, vix))
     regime: Optional[str] = (

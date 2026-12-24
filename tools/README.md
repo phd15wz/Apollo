@@ -4,6 +4,7 @@ Custom tools, plugins, and CLI helpers shared by the owner and agents.
 
 Add a short note on how to install and run each tool. This repository is public, so keep credentials out of this directory.
 
+- `corp_finance` — Unified DCF + structural APV bridge (`dcf_engine.py`, `structural_bridge.py`) and `AnalysisReportPayload v1.0` belief-space reporting stack (`report/`). Promoted under the Rule of Two from `projects/dynamic-corp-finance/` after reuse on Oracle and Micron. See `tools/corp_finance/README.md`. Zero external dependencies.
 - `edgar` — Grade A SEC EDGAR ticker-to-CIK lookup, filing index, and XBRL `companyfacts` extractor with point-in-time (`as_of`) filtering. See `tools/edgar/README.md`. Zero external dependencies; requires `SEC_USER_AGENT` in the environment. Cache: `EDGAR_DATA_DIR` or `~/.cache/apollo/edgar`.
 - `exchange_calendar` — Build and refresh `data/exchange_calendar`. See `tools/exchange_calendar/README.md`. No API keys.
 - `firm_profile` — Local canonical `FirmProfile` schema and assembler merging `edgar`, `fred_credit`, `market_data`, and per-company 10-K footnote overrides (debt tranche ladders, ring-fenced SPVs, leases, RPO backlog) with weakest-link provenance grading and staleness checks. See `tools/firm_profile/README.md`. Zero external dependencies.
