@@ -1,0 +1,2165 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Apollo Research Exhibition</title>
+<style>
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+    /* Dark theme (default) */
+    --bg: #0a0d14;
+    --bg-grad: radial-gradient(1200px 600px at 15% -10%, rgba(78, 144, 248, 0.12), transparent 60%),
+               radial-gradient(900px 500px at 88% 8%, rgba(245, 196, 81, 0.08), transparent 55%);
+    --surface: #121723;
+    --surface-2: #181f2e;
+    --surface-3: #1e273a;
+    --surface-glass: rgba(18, 23, 35, 0.86);
+    --ink: #f1f5fb;
+    --sub: #a6b4ca;
+    --tick: #7c8ba5;
+    --border: rgba(148, 168, 200, 0.16);
+    --border-strong: rgba(148, 168, 200, 0.34);
+    --grid: rgba(148, 168, 200, 0.13);
+    --axis: rgba(148, 168, 200, 0.42);
+    --blue: #5fa0ff;
+    --blue-soft: rgba(95, 160, 255, 0.15);
+    --yellow: #f6c453;
+    --yellow-soft: rgba(246, 196, 83, 0.15);
+    --green: #3cd68c;
+    --green-soft: rgba(60, 214, 140, 0.15);
+    --coral: #f4746f;
+    --coral-soft: rgba(244, 116, 111, 0.15);
+    --neutral-bar: #6b7a94;
+    --shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+    --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.28);
+    --tooltip-bg: #0f1522;
+    --tooltip-border: rgba(148, 168, 200, 0.35);
+    --heat-empty: rgba(148, 168, 200, 0.09);
+    --heat-text: #f8fafc;
+    --heat-text-dark: #0c1220;
+    --seq-0: #1b2a47;
+    --seq-1: #203c66;
+    --seq-2: #245187;
+    --seq-3: #2a68a8;
+    --seq-4: #3681c7;
+    --seq-5: #4f9be0;
+    --seq-6: #74b4f0;
+  }
+
+  [data-theme="light"] {
+    --bg: #f6f8fb;
+    --bg-grad: radial-gradient(1200px 600px at 15% -10%, rgba(37, 99, 235, 0.08), transparent 60%),
+               radial-gradient(900px 500px at 88% 8%, rgba(217, 119, 6, 0.06), transparent 55%);
+    --surface: #ffffff;
+    --surface-2: #f0f4f9;
+    --surface-3: #e5ecf4;
+    --surface-glass: rgba(255, 255, 255, 0.90);
+    --ink: #0f172a;
+    --sub: #3e4c63;
+    --tick: #607089;
+    --border: rgba(15, 23, 42, 0.12);
+    --border-strong: rgba(15, 23, 42, 0.28);
+    --grid: rgba(15, 23, 42, 0.09);
+    --axis: rgba(15, 23, 42, 0.35);
+    --blue: #1d64d8;
+    --blue-soft: rgba(29, 100, 216, 0.10);
+    --yellow: #b7791f;
+    --yellow-soft: rgba(183, 121, 31, 0.12);
+    --green: #0f8a54;
+    --green-soft: rgba(15, 138, 84, 0.11);
+    --coral: #c93b37;
+    --coral-soft: rgba(201, 59, 55, 0.11);
+    --neutral-bar: #64748b;
+    --shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+    --shadow-sm: 0 3px 10px rgba(15, 23, 42, 0.06);
+    --tooltip-bg: #ffffff;
+    --tooltip-border: rgba(15, 23, 42, 0.22);
+    --heat-empty: rgba(15, 23, 42, 0.06);
+    --heat-text: #ffffff;
+    --heat-text-dark: #0f172a;
+    --seq-0: #e3eefc;
+    --seq-1: #c5ddf8;
+    --seq-2: #9bc4f2;
+    --seq-3: #6fa7ea;
+    --seq-4: #4488de;
+    --seq-5: #266cc8;
+    --seq-6: #184fa0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background-color: var(--bg);
+    background-image: var(--bg-grad);
+    background-attachment: fixed;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    overflow-x: hidden;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Top Exhibition Header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--surface-glass);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+  }
+
+  .topbar-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .brand-mark {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, var(--blue), #2a5cc4);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 13px;
+    box-shadow: 0 2px 10px rgba(95, 160, 255, 0.35);
+  }
+
+  .brand-sub {
+    color: var(--tick);
+    font-weight: 500;
+    font-size: 12px;
+    border-left: 1px solid var(--border-strong);
+    padding-left: 10px;
+  }
+
+  .chapter-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .pill {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--sub);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s ease;
+  }
+
+  .pill:hover {
+    border-color: var(--blue);
+    color: var(--ink);
+    transform: translateY(-1px);
+  }
+
+  .pill.active {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(95, 160, 255, 0.32);
+  }
+
+  .pill-num {
+    font-size: 11px;
+    opacity: 0.85;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pill-label {
+    display: none;
+  }
+
+  .pill.active .pill-label {
+    display: inline;
+  }
+
+  @media (min-width: 1120px) {
+    .pill-label { display: inline; }
+  }
+
+  .theme-btn {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+
+  .theme-btn:hover {
+    border-color: var(--blue);
+    background: var(--surface-3);
+  }
+
+  /* Progress Hairline */
+  .progress-track {
+    height: 3px;
+    background: var(--surface-2);
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blue), var(--yellow));
+    width: 12.5%;
+    transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Main Stage */
+  .stage {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 28px 24px 110px;
+    min-height: calc(100vh - 130px);
+  }
+
+  .page {
+    display: none;
+    opacity: 0;
+  }
+
+  .page.active {
+    display: block;
+    animation: pageEnterRight 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .page.active.from-left {
+    animation: pageEnterLeft 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @keyframes pageEnterRight {
+    from { opacity: 0; transform: translateX(28px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  @keyframes pageEnterLeft {
+    from { opacity: 0; transform: translateX(-28px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  /* Staggered reveals inside active page */
+  .reveal {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  .page.active .reveal {
+    animation: revealUp 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: var(--d, 0ms);
+  }
+
+  @keyframes revealUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Typography & Section Headers */
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--blue);
+    margin-bottom: 10px;
+  }
+
+  .eyebrow-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--blue);
+  }
+
+  h1.page-title {
+    font-family: var(--font-serif);
+    font-size: clamp(28px, 3.4vw, 42px);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin-bottom: 12px;
+  }
+
+  .page-subtitle {
+    font-size: 16px;
+    color: var(--sub);
+    max-width: 900px;
+    margin-bottom: 22px;
+  }
+
+  .lead-copy {
+    font-size: 15.5px;
+    line-height: 1.68;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--blue);
+    border-radius: 12px;
+    padding: 18px 22px;
+    margin-bottom: 22px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Layout Grids */
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .grid-12 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; }
+
+  @media (max-width: 980px) {
+    .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: 1fr; }
+    .grid-2, .grid-12 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 580px) {
+    .grid-4 { grid-template-columns: 1fr; }
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+  }
+
+  .card:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+  }
+
+  .kpi-card {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .kpi-card::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--accent, var(--blue));
+    opacity: 0.9;
+  }
+
+  .kpi-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--tick);
+    margin-bottom: 8px;
+  }
+
+  .kpi-value {
+    font-size: clamp(24px, 2.3vw, 31px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+    margin-bottom: 6px;
+  }
+
+  .kpi-detail {
+    font-size: 12.5px;
+    color: var(--sub);
+  }
+
+  /* Segmented Control */
+  .segmented {
+    display: inline-flex;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .seg-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--sub);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .seg-btn:hover { color: var(--ink); }
+
+  .seg-btn.active {
+    background: var(--blue);
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(95, 160, 255, 0.28);
+  }
+
+  /* Chart Containers */
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 16px 12px;
+    box-shadow: var(--shadow-sm);
+    position: relative;
+  }
+
+  .chart-card svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  /* SVG Animations */
+  .svg-bar-v {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: growBarV 0.72s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: var(--bd, 0ms);
+  }
+
+  @keyframes growBarV {
+    from { transform: scaleY(0); }
+    to   { transform: scaleY(1); }
+  }
+
+  .svg-bar-h {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: growBarH 0.75s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: var(--bd, 0ms);
+  }
+
+  @keyframes growBarH {
+    from { transform: scaleX(0); }
+    to   { transform: scaleX(1); }
+  }
+
+  .svg-line-draw {
+    stroke-dasharray: 2000;
+    stroke-dashoffset: 2000;
+    animation: drawLine 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: var(--ld, 140ms);
+  }
+
+  @keyframes drawLine {
+    to { stroke-dashoffset: 0; }
+  }
+
+  /* Horizontal Spread Bars */
+  .spread-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .spread-row {
+    display: grid;
+    grid-template-columns: 230px 1fr 82px;
+    gap: 12px;
+    align-items: center;
+    font-size: 12.5px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    transition: background-color 0.18s ease;
+  }
+
+  .spread-row:hover { background: var(--surface-2); }
+
+  .spread-row.highlight {
+    background: var(--yellow-soft);
+    border: 1px solid rgba(246, 196, 83, 0.35);
+  }
+
+  .spread-label {
+    color: var(--ink);
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .spread-meta {
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--tick);
+  }
+
+  .spread-track {
+    height: 12px;
+    background: var(--surface-2);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .spread-fill {
+    height: 100%;
+    border-radius: 999px;
+    transform-origin: left center;
+    animation: growBarH 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: var(--bd, 0ms);
+  }
+
+  .spread-val {
+    text-align: right;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  @media (max-width: 680px) {
+    .spread-row { grid-template-columns: 1fr 72px; }
+    .spread-track { grid-column: 1 / -1; }
+  }
+
+  /* Tables */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  th {
+    text-align: left;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--tick);
+    background: var(--surface-2);
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--surface-2); }
+  th.num-col, td.num-col { text-align: right; }
+
+  .tone-warn { color: var(--yellow); font-weight: 700; }
+  .tone-good { color: var(--green); font-weight: 700; }
+  .tone-bad  { color: var(--coral); font-weight: 700; }
+
+  /* Architecture 3-Stage Flow */
+  .flow-grid {
+    display: grid;
+    grid-template-columns: minmax(210px, 1fr) 30px minmax(340px, 1.85fr) 30px minmax(210px, 1fr);
+    gap: 10px;
+    align-items: stretch;
+    margin-bottom: 18px;
+  }
+
+  .flow-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--blue);
+  }
+
+  .flow-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .flow-engine-pill {
+    border: 1px solid var(--blue);
+    background: var(--blue-soft);
+    border-radius: 8px;
+    padding: 8px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .flow-engine-pill.amber {
+    border-color: var(--yellow);
+    background: var(--yellow-soft);
+  }
+
+  .flow-engine-pill:hover, .flow-engine-pill.selected {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(95, 160, 255, 0.24);
+  }
+
+  @media (max-width: 980px) {
+    .flow-grid { grid-template-columns: 1fr; }
+    .flow-arrow { transform: rotate(90deg); height: 26px; }
+  }
+
+  /* Determinant Cards */
+  .det-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+  }
+
+  .det-card.selected {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 2px var(--blue-soft), var(--shadow);
+  }
+
+  .det-tag {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .det-cite {
+    font-size: 11.5px;
+    color: var(--tick);
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* Signpost Cards */
+  .signpost-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .signpost-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--blue);
+  }
+
+  .signpost-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--blue-soft);
+    color: var(--blue);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 12px;
+  }
+
+  .threshold-box {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    line-height: 1.48;
+  }
+
+  .threshold-bull {
+    background: var(--green-soft);
+    border: 1px solid rgba(60, 214, 140, 0.28);
+    color: var(--ink);
+  }
+
+  .threshold-bear {
+    background: var(--coral-soft);
+    border: 1px solid rgba(244, 116, 111, 0.28);
+    color: var(--ink);
+  }
+
+  /* Sliders (Belief Mixer) */
+  .slider-group {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 12px;
+  }
+
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--blue);
+    border: 3px solid var(--surface);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.14);
+  }
+
+  input[type="range"].amber-slider::-webkit-slider-thumb {
+    background: var(--coral);
+  }
+
+  .preset-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .preset-btn {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--sub);
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+
+  .preset-btn:hover {
+    border-color: var(--blue);
+    color: var(--ink);
+    background: var(--blue-soft);
+  }
+
+  /* Callout */
+  .callout {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--blue);
+    border-radius: 10px;
+    padding: 13px 16px;
+    font-size: 13px;
+    color: var(--sub);
+    line-height: 1.55;
+  }
+
+  .callout.warn { border-left-color: var(--yellow); }
+  .callout.good { border-left-color: var(--green); }
+  .callout strong { color: var(--ink); }
+
+  /* Floating Tooltip */
+  .chart-tooltip {
+    position: fixed;
+    z-index: 100;
+    pointer-events: none;
+    background: var(--tooltip-bg);
+    border: 1px solid var(--tooltip-border);
+    color: var(--ink);
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-size: 12px;
+    line-height: 1.45;
+    box-shadow: var(--shadow);
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.14s ease, transform 0.14s ease;
+    max-width: 260px;
+  }
+
+  .chart-tooltip.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Bottom Navigation Dock */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 40;
+    background: var(--surface-glass);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border);
+    padding: 12px 24px;
+  }
+
+  .bottom-nav-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .nav-btn {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 10px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+  }
+
+  .nav-btn:hover:not(:disabled) {
+    border-color: var(--blue);
+    background: var(--surface-3);
+    transform: translateY(-1px);
+  }
+
+  .nav-btn.primary {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #ffffff;
+    box-shadow: 0 4px 16px rgba(95, 160, 255, 0.34);
+  }
+
+  .nav-btn.primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+  }
+
+  .nav-btn:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+
+  .nav-status {
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--sub);
+  }
+
+  .nav-status strong { color: var(--ink); }
+  .nav-hint {
+    font-size: 11px;
+    color: var(--tick);
+    margin-top: 2px;
+  }
+
+  .spacer-sm { height: 14px; }
+  .spacer-md { height: 22px; }
+
+  .foot-sources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .source-chip {
+    font-size: 11px;
+    color: var(--sub);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 4px 9px;
+    border-radius: 6px;
+  }
+</style>
+</head>
+
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark" id="brandMark"></span>
+      <span id="brandName"></span>
+      <span class="brand-sub" id="brandSub"></span>
+    </div>
+    <nav class="chapter-pills" id="chapterPills" aria-label="Exhibition chapters"></nav>
+    <button class="theme-btn" id="themeToggle" type="button" aria-label="Toggle light and dark theme">
+      <span id="themeIcon"></span>
+      <span id="themeLabel"></span>
+    </button>
+  </div>
+</header>
+<div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+<main class="stage" id="stage">
+  <!-- Eight exhibition pages, rendered from DATA at boot -->
+  <section class="page active" data-page="0" id="page-0"></section>
+  <section class="page" data-page="1" id="page-1"></section>
+  <section class="page" data-page="2" id="page-2"></section>
+  <section class="page" data-page="3" id="page-3"></section>
+  <section class="page" data-page="4" id="page-4"></section>
+  <section class="page" data-page="5" id="page-5"></section>
+  <section class="page" data-page="6" id="page-6"></section>
+  <section class="page" data-page="7" id="page-7"></section>
+</main>
+
+<div class="chart-tooltip" id="tooltip" role="tooltip"></div>
+
+<nav class="bottom-nav" aria-label="Slide navigation">
+  <div class="bottom-nav-inner">
+    <button class="nav-btn" id="prevBtn" type="button"></button>
+    <div class="nav-status">
+      <strong id="pageCounter"></strong> · <span id="pageName"></span>
+      <div class="nav-hint" id="navHint"></div>
+    </div>
+    <button class="nav-btn primary" id="nextBtn" type="button"></button>
+  </div>
+</nav>
+
+<script>
+/* All company-specific content, numbers, labels, and chart series are injected here by build_exhibition_html.py */
+const DATA = /*__EXHIBITION_DATA__*/ {};
+(function () {
+  "use strict";
+
+  const M = DATA.meta;
+  const UI = M.ui || {};
+  const CHAPTERS = M.chapters;
+  const MARKET = M.market;
+  const PZ = DATA.puzzle;
+  const HI = DATA.historical;
+  const CR = DATA.credit;
+  const SG = DATA.signposts;
+  const DT = DATA.determinants;
+  const SC = DATA.scenarios;
+  const ST = DATA.stresses;
+  const LM = DATA.limitations;
+  const BM = DATA.belief_mixer;
+
+  const escAttr = (s) => String(s == null ? "" : s).replace(/"/g, "&quot;");
+  const fmt = (tpl, vars) => String(tpl == null ? "" : tpl).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+  const signed1 = (x) => (x >= 0 ? "+" : "") + x.toFixed(1);
+  const ACCENTS = { blue: "var(--blue)", yellow: "var(--yellow)", green: "var(--green)", coral: "var(--coral)" };
+  const accent = (a) => ACCENTS[a] || a || "var(--blue)";
+
+  /* ---- Static chrome ---- */
+  document.title = M.document_title;
+  document.getElementById("brandMark").textContent = M.brand_mark || "";
+  document.getElementById("brandName").textContent = M.brand_name || "";
+  document.getElementById("brandSub").innerHTML = M.brand_sub || "";
+  document.getElementById("themeIcon").textContent = UI.theme_light_icon || "";
+  document.getElementById("themeLabel").textContent = UI.theme_light_label || "";
+  document.getElementById("prevBtn").textContent = UI.prev_label || "";
+  document.getElementById("nextBtn").textContent = UI.next_label || "";
+  document.getElementById("navHint").textContent = UI.nav_hint || "";
+
+  function head(sec) {
+    return `<div class="reveal" style="--d:0ms">
+      <div class="eyebrow"><span class="eyebrow-dot"></span>${sec.eyebrow}</div>
+      <h1 class="page-title">${sec.title}</h1>
+      <p class="page-subtitle">${sec.subtitle}</p>
+    </div>`;
+  }
+
+  function kpiCards(list) {
+    return list.map((k) => {
+      const countAttrs = (k.count !== null && k.count !== undefined)
+        ? ` data-count="${k.count}" data-prefix="${escAttr(k.prefix || "")}" data-suffix="${escAttr(k.suffix || "")}" data-decimals="${k.decimals || 0}"`
+        : "";
+      return `<div class="card kpi-card" style="--accent:${accent(k.accent)}">
+        <div class="kpi-label">${k.label}</div>
+        <div class="kpi-value"${countAttrs}>${k.value}</div>
+        <div class="kpi-detail">${k.detail}</div>
+      </div>`;
+    }).join("");
+  }
+
+  /* ---- Page 1 ---- */
+  function buildPage0() {
+    document.getElementById("page-0").innerHTML = `
+    ${head(PZ)}
+    <div class="lead-copy reveal" style="--d:80ms">${PZ.lead_html}</div>
+    <div class="grid-4 reveal" style="--d:150ms">${kpiCards(PZ.kpis)}</div>
+    <div class="spacer-md"></div>
+    <div class="grid-2 reveal" style="--d:230ms">
+      <div class="card">
+        <div class="kpi-label" style="margin-bottom:12px">${PZ.segments_title}</div>
+        <div class="spread-list" id="p1Segments"></div>
+      </div>
+      <div class="card">
+        <div class="kpi-label" style="margin-bottom:12px">${PZ.skepticism_title}</div>
+        <div style="display:flex;flex-direction:column;gap:12px;font-size:13.5px;color:var(--sub)">
+          ${PZ.skepticism_items_html.map((t) => `<div style="padding:11px 13px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border)">${t}</div>`).join("")}
+        </div>
+      </div>
+    </div>`;
+  }
+
+  /* ---- Page 2 ---- */
+  function buildPage1() {
+    document.getElementById("page-1").innerHTML = `
+    ${head(HI)}
+    <div class="reveal" style="--d:70ms;margin-bottom:16px">
+      <div class="segmented" id="histTabs" role="tablist" aria-label="Historical explorer tabs">
+        ${HI.tabs.map((t, i) => `<button class="seg-btn${i === 0 ? " active" : ""}" data-tab="${escAttr(t.id)}" role="tab" aria-selected="${i === 0 ? "true" : "false"}">${t.label}</button>`).join("")}
+      </div>
+    </div>
+    <div class="grid-2 reveal" style="--d:130ms" id="histChartsWrap">
+      <div class="chart-card" id="histChartLeft"></div>
+      <div class="chart-card" id="histChartRight"></div>
+    </div>
+    <div class="spacer-sm"></div>
+    <div id="histFootnote" class="reveal" style="--d:180ms"></div>
+    <div class="spacer-sm"></div>
+    <div class="grid-4 reveal" style="--d:220ms" id="histKpis"></div>`;
+  }
+
+  /* ---- Page 3 ---- */
+  function buildPage2() {
+    document.getElementById("page-2").innerHTML = `
+    ${head(CR)}
+    <div class="grid-4 reveal" style="--d:80ms">${kpiCards(CR.kpis)}</div>
+    <div class="spacer-md"></div>
+    <div class="grid-12 reveal" style="--d:160ms">
+      <div class="card">
+        <div class="kpi-label" style="margin-bottom:12px">${CR.spread_title}</div>
+        <div class="spread-list" id="p3SpreadBars"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card">
+          <div class="kpi-label" style="margin-bottom:10px">${CR.balance_title}</div>
+          <div id="p3BalanceSvg"></div>
+          <div class="spacer-sm"></div>
+          <div style="display:flex;flex-direction:column;gap:8px;font-size:12.5px;color:var(--sub)">
+            ${CR.balance_notes_html.map((t) => `<div>${t}</div>`).join("")}
+          </div>
+        </div>
+        <div class="callout warn">${CR.callout_html}</div>
+      </div>
+    </div>`;
+  }
+
+  /* ---- Page 4 ---- */
+  function buildPage3() {
+    document.getElementById("page-3").innerHTML = `
+    ${head(SG)}
+    <div class="grid-3 reveal" style="--d:100ms">
+      ${SG.items.map((s, i) => `<div class="card signpost-card">
+        <div class="signpost-badge"><span class="signpost-num">${i + 1}</span>${s.badge}</div>
+        <h3 style="font-size:18px;line-height:1.3">${s.title}</h3>
+        <div style="font-size:13px;color:var(--sub)">${s.body_html}</div>
+        <div class="threshold-box threshold-bull">${s.bull_html}</div>
+        <div class="threshold-box threshold-bear">${s.bear_html}</div>
+      </div>`).join("")}
+    </div>
+    <div class="spacer-md"></div>
+    <div class="callout reveal" style="--d:200ms">${SG.callout_html}</div>`;
+  }
+
+  /* ---- Page 5 ---- */
+  function detVisual(v) {
+    if (!v) return "";
+    if (v.type === "pair_bars") {
+      return `<div style="display:flex;flex-direction:column;gap:5px;margin-top:4px">
+        ${v.rows.map((r) => `<div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--tick)">
+          <span style="min-width:54px">${r.label}</span>
+          <div style="flex:1;height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden"><div class="spread-fill" style="width:${r.width_pct}%;background:${r.color}"></div></div>
+        </div>`).join("")}
+      </div>`;
+    }
+    if (v.type === "labeled_bar") {
+      return `<div style="display:flex;flex-direction:column;gap:5px;margin-top:4px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--tick)"><span>${v.left}</span><span>${v.right}</span></div>
+        <div style="height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden"><div class="spread-fill" style="width:${v.width_pct}%;background:${v.color}"></div></div>
+      </div>`;
+    }
+    if (v.type === "stacked") {
+      return `<div style="display:flex;flex-direction:column;gap:5px;margin-top:4px">
+        <div style="display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--surface-3)">
+          ${v.segments.map((s) => `<div style="width:${s.width_pct}%;background:${s.color}"${s.tip ? ` title="${escAttr(s.tip)}"` : ""}></div>`).join("")}
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--tick)">${v.segments.map((s) => `<span>${s.label}</span>`).join("")}</div>
+      </div>`;
+    }
+    if (v.type === "bar_caption") {
+      return `<div style="display:flex;flex-direction:column;gap:5px;margin-top:4px">
+        <div style="height:7px;border-radius:4px;background:var(--surface-3);overflow:hidden"><div class="spread-fill" style="width:${v.width_pct}%;background:${v.color}"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--tick)"><span>${v.left}</span><span>${v.right}</span></div>
+      </div>`;
+    }
+    return "";
+  }
+
+  function detCard(c, i) {
+    return `<div class="card det-card${i === 0 ? " selected" : ""}" data-eng="${i}">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="det-tag" style="color:${accent(c.tone)}">${c.tag}</span>
+          <span style="font-size:11px;color:var(--tick)">${c.role}</span>
+        </div>
+        <div class="kpi-value" style="font-size:24px">${c.value}</div>
+        <div style="font-size:12px;color:var(--sub)">${c.sub}</div>
+        ${detVisual(c.visual)}
+        <p style="font-size:13px;color:var(--sub);margin-top:4px">${c.body}</p>
+      </div>
+      <div class="det-cite">${c.citation}</div>
+    </div>`;
+  }
+
+  function buildPage4() {
+    const F = DT.flow;
+    const pill = (e, i) => `<div class="flow-engine-pill${e.tone === "amber" ? " amber" : ""}${i === 0 ? " selected" : ""}" data-eng="${i}">
+      <div style="font-size:12px;font-weight:700">${e.name}</div>
+      <div style="font-size:11px;color:var(--sub)" class="num">${e.metric}</div>
+    </div>`;
+    document.getElementById("page-4").innerHTML = `
+    ${head(DT)}
+    <div class="flow-grid reveal" style="--d:80ms">
+      <div class="flow-box">
+        <div class="det-tag" style="color:var(--tick)">${F.inputs_label}</div>
+        <div style="display:flex;flex-direction:column;gap:7px;font-size:13px">
+          ${F.inputs_html.map((t) => `<div>${t}</div>`).join("")}
+          ${F.inputs_note_html ? `<div style="font-size:12px;color:var(--sub)">${F.inputs_note_html}</div>` : ""}
+        </div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">
+        <div class="det-tag" style="color:var(--tick)">${F.engines_label}</div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${F.engines.slice(0, 3).map((e, i) => pill(e, i)).join("")}</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${F.engines.slice(3).map((e, i) => pill(e, i + 3)).join("")}</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">
+        <div class="det-tag" style="color:var(--tick)">${F.outputs_label}</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          ${F.outputs.map((o) => `<div><div style="font-size:13px;font-weight:700">${o.name}</div><div style="font-size:12.5px;color:var(--sub)" class="num">${o.metric}</div></div>`).join("")}
+        </div>
+      </div>
+    </div>
+    <div class="grid-3 reveal" style="--d:150ms">${DT.cards.slice(0, 3).map((c, i) => detCard(c, i)).join("")}</div>
+    <div class="spacer-sm"></div>
+    <div class="grid-2 reveal" style="--d:220ms">${DT.cards.slice(3).map((c, i) => detCard(c, i + 3)).join("")}</div>`;
+  }
+
+  /* ---- Page 6 ---- */
+  function buildPage5() {
+    const S = SC.sensitivity;
+    const cols = SC.comparison_columns;
+    document.getElementById("page-5").innerHTML = `
+    ${head(SC)}
+    <div class="reveal" style="--d:70ms;margin-bottom:14px">
+      <div class="segmented" id="caseTabs">
+        ${SC.case_order.map((k) => `<button class="seg-btn${k === SC.default_case ? " active" : ""}" data-case="${escAttr(k)}">${SC.cases[k].tab_label}</button>`).join("")}
+      </div>
+    </div>
+    <div class="callout reveal" style="--d:110ms;margin-bottom:16px" id="caseNarrative"></div>
+    <div class="grid-2 reveal" style="--d:150ms">
+      <div class="chart-card" id="caseChartLeft"></div>
+      <div class="chart-card" id="caseChartRight"></div>
+    </div>
+    <div class="spacer-md"></div>
+    <div class="reveal" style="--d:200ms">
+      <div class="kpi-label" style="margin-bottom:8px">${SC.comparison_title}</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>${cols.map((c, i) => `<th${i > 0 ? ' class="num-col"' : ""}>${c}</th>`).join("")}</tr></thead>
+          <tbody>
+            ${SC.comparison_rows.map((r) => `<tr>${r.cells.map((c, i) => {
+              const tone = r.tones && r.tones[i] ? ` tone-${r.tones[i]}` : "";
+              return `<td${i > 0 ? ` class="num-col${tone}"` : ""}>${c}</td>`;
+            }).join("")}</tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="spacer-md"></div>
+    <div class="card reveal" style="--d:250ms">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+        <div>
+          <div class="kpi-label" style="margin-bottom:2px">${S.title}</div>
+          <div style="font-size:12.5px;color:var(--sub)">${S.note}</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <div class="segmented" id="roicBtns">
+            ${S.roic_options.map((r) => `<button class="seg-btn${r === S.default_roic ? " active" : ""}" data-roic="${escAttr(r)}">${S.roic_button_prefix || ""}${r}</button>`).join("")}
+          </div>
+          <div class="segmented" id="gBtns">
+            ${S.g_options.map((g) => `<button class="seg-btn${g === S.default_g ? " active" : ""}" data-g="${escAttr(g)}">${S.g_button_prefix || ""}${g}</button>`).join("")}
+          </div>
+        </div>
+      </div>
+      <div class="callout warn" id="sensOutput"></div>
+    </div>`;
+  }
+
+  /* ---- Page 7 ---- */
+  function buildPage6() {
+    document.getElementById("page-6").innerHTML = `
+    ${head(ST)}
+    <div class="chart-card reveal" style="--d:80ms" id="stressChartWrap"></div>
+    <div class="spacer-md"></div>
+    <div class="table-wrap reveal" style="--d:140ms">
+      <table>
+        <thead><tr>${ST.table_columns.map((c, i) => `<th${i > 0 ? ' class="num-col"' : ""}>${c}</th>`).join("")}</tr></thead>
+        <tbody id="stressTableBody"></tbody>
+      </table>
+    </div>
+    <div class="spacer-md"></div>
+    <div class="reveal" style="--d:200ms">
+      <div class="kpi-label" style="margin-bottom:10px">${LM.title}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">
+        ${LM.items.map((l, i) => `<div class="card">
+          <div class="signpost-badge" style="margin-bottom:6px"><span class="signpost-num">${i + 1}</span>${l.badge}</div>
+          <h4 style="font-size:15px;margin-bottom:6px">${l.title}</h4>
+          <p style="font-size:13px;color:var(--sub)">${l.body}</p>
+        </div>`).join("")}
+      </div>
+    </div>`;
+  }
+
+  /* ---- Page 8 ---- */
+  function buildPage7() {
+    const FT = BM.footer;
+    document.getElementById("page-7").innerHTML = `
+    ${head(BM)}
+    <div class="grid-2 reveal" style="--d:80ms">
+      <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px">
+        <div>
+          <div class="kpi-label">${BM.controls_title}</div>
+          <div class="slider-group">
+            <div class="slider-row">
+              <div class="slider-head"><span>${BM.slider_super_label}</span><span class="num" style="color:var(--blue)" id="lblSuper"></span></div>
+              <input type="range" id="sliderSuper" min="0" max="100" step="1" value="${BM.initial_super_pct}" aria-label="${escAttr(BM.slider_super_aria || BM.slider_super_label)}" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-head"><span>${BM.slider_down_label}</span><span class="num" style="color:var(--coral)" id="lblDown"></span></div>
+              <input type="range" id="sliderDown" class="amber-slider" min="0" max="100" step="1" value="${BM.initial_down_pct}" aria-label="${escAttr(BM.slider_down_aria || BM.slider_down_label)}" />
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:8px;background:var(--surface-2);font-size:13px">
+              <span style="color:var(--sub)">${BM.mid_label}</span>
+              <strong class="num" id="lblMid"></strong>
+            </div>
+          </div>
+          <div class="preset-bar">
+            ${BM.presets.map((p) => `<button class="preset-btn" data-ps="${p.super_pct}" data-pd="${p.down_pct}">${p.label}</button>`).join("")}
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div style="padding:14px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border)">
+            <div class="kpi-label" style="margin-bottom:4px">${BM.implied_label}</div>
+            <div class="kpi-value" style="font-size:28px" id="mixPrice"></div>
+            <div style="font-size:12px;color:var(--sub)" id="mixFormula"></div>
+          </div>
+          <div style="padding:14px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border)">
+            <div class="kpi-label" style="margin-bottom:4px">${BM.vs_label}</div>
+            <div class="kpi-value" style="font-size:24px" id="mixVsClose"></div>
+            <div style="font-size:12px;color:var(--sub)" id="mixVsAh"></div>
+          </div>
+        </div>
+        <div style="padding:12px 14px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div>
+            <div class="kpi-label" style="margin-bottom:2px">${BM.spread_label}</div>
+            <div style="font-size:12px;color:var(--sub)">${BM.spread_detail}</div>
+          </div>
+          <div class="kpi-value" style="font-size:24px;margin:0;color:var(--yellow)" id="mixSpread"></div>
+        </div>
+      </div>
+      <div class="chart-card" id="heatmapWrap"></div>
+    </div>
+    <div class="spacer-md"></div>
+    <div class="chart-card reveal" style="--d:160ms" id="panelCWrap"></div>
+    <div class="spacer-sm"></div>
+    <p style="font-size:12.5px;color:var(--sub)" class="reveal" style="--d:200ms">${BM.note}</p>
+    <div class="spacer-md"></div>
+    <footer class="callout reveal" style="--d:240ms">
+      <strong>${FT.title}</strong><br/>
+      ${FT.body}
+      <div class="foot-sources">${FT.sources.map((s) => `<span class="source-chip">${s}</span>`).join("")}</div>
+    </footer>`;
+  }
+
+  buildPage0(); buildPage1(); buildPage2(); buildPage3();
+  buildPage4(); buildPage5(); buildPage6(); buildPage7();
+
+  /* ---- State ---- */
+  let currentPage = 0;
+  let histTab = HI.tabs[0].id;
+  let caseKey = SC.default_case;
+  let selRoic = SC.sensitivity.default_roic;
+  let selG = SC.sensitivity.default_g;
+  let pSuper = BM.initial_super_pct;
+  let pDown = BM.initial_down_pct;
+
+  /* ---- Tooltip helper ---- */
+  const tooltipEl = document.getElementById("tooltip");
+  function showTip(evt, html) {
+    tooltipEl.innerHTML = html;
+    tooltipEl.classList.add("visible");
+    moveTip(evt);
+  }
+  function moveTip(evt) {
+    const pad = 14;
+    let x = evt.clientX + pad;
+    let y = evt.clientY + pad;
+    const rect = tooltipEl.getBoundingClientRect();
+    if (x + rect.width > window.innerWidth - 10) x = evt.clientX - rect.width - pad;
+    if (y + rect.height > window.innerHeight - 10) y = evt.clientY - rect.height - pad;
+    tooltipEl.style.left = x + "px";
+    tooltipEl.style.top = y + "px";
+  }
+  function hideTip() {
+    tooltipEl.classList.remove("visible");
+  }
+  function bindTips(container) {
+    container.querySelectorAll("[data-tip]").forEach((el) => {
+      el.addEventListener("mouseenter", (e) => showTip(e, el.getAttribute("data-tip")));
+      el.addEventListener("mousemove", moveTip);
+      el.addEventListener("mouseleave", hideTip);
+    });
+  }
+
+  /* ---- Count-up animation ---- */
+  function runCountUps(pageEl) {
+    pageEl.querySelectorAll("[data-count]").forEach((el) => {
+      const target = parseFloat(el.getAttribute("data-count"));
+      const prefix = el.getAttribute("data-prefix") || "";
+      const suffix = el.getAttribute("data-suffix") || "";
+      const decimals = parseInt(el.getAttribute("data-decimals") || "0", 10);
+      const dur = 760;
+      const start = performance.now();
+      function step(now) {
+        const t = Math.min(1, (now - start) / dur);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const val = target * eased;
+        el.textContent = prefix + val.toFixed(decimals) + suffix;
+        if (t < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  /* ---- Theme Toggle ---- */
+  const themeToggle = document.getElementById("themeToggle");
+  const themeIcon = document.getElementById("themeIcon");
+  const themeLabel = document.getElementById("themeLabel");
+  themeToggle.addEventListener("click", () => {
+    const html = document.documentElement;
+    const isDark = html.getAttribute("data-theme") === "dark";
+    html.setAttribute("data-theme", isDark ? "light" : "dark");
+    themeIcon.textContent = isDark ? (UI.theme_dark_icon || "") : (UI.theme_light_icon || "");
+    themeLabel.textContent = isDark ? (UI.theme_dark_label || "") : (UI.theme_light_label || "");
+    if (currentPage === 7) renderBeliefMixer();
+  });
+
+  /* ---- Chapter Pills & Page Navigation ---- */
+  const pillsWrap = document.getElementById("chapterPills");
+  CHAPTERS.forEach((name, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "pill" + (idx === 0 ? " active" : "");
+    btn.type = "button";
+    btn.innerHTML = `<span class="pill-num">${idx + 1}</span><span class="pill-label">${name}</span>`;
+    btn.addEventListener("click", () => goToPage(idx));
+    pillsWrap.appendChild(btn);
+  });
+
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const pageCounter = document.getElementById("pageCounter");
+  const pageName = document.getElementById("pageName");
+  const progressFill = document.getElementById("progressFill");
+
+  function goToPage(idx) {
+    if (idx < 0 || idx >= CHAPTERS.length || idx === currentPage) return;
+    hideTip();
+    const goingBack = idx < currentPage;
+    const oldEl = document.getElementById("page-" + currentPage);
+    const newEl = document.getElementById("page-" + idx);
+    oldEl.classList.remove("active", "from-left");
+    currentPage = idx;
+
+    // Trigger page-specific fresh renders so SVG animations replay cleanly
+    if (idx === 1) renderHistory();
+    if (idx === 2) renderCreditPage();
+    if (idx === 5) renderValuationPage();
+    if (idx === 6) renderStressPage();
+    if (idx === 7) renderBeliefMixer();
+
+    newEl.classList.toggle("from-left", goingBack);
+    void newEl.offsetWidth;
+    newEl.classList.add("active");
+    runCountUps(newEl);
+
+    pillsWrap.querySelectorAll(".pill").forEach((p, i) => p.classList.toggle("active", i === idx));
+    prevBtn.disabled = idx === 0;
+    nextBtn.disabled = idx === CHAPTERS.length - 1;
+    nextBtn.textContent = idx === CHAPTERS.length - 1 ? (UI.end_label || "") : (UI.next_label || "");
+    pageCounter.textContent = fmt(UI.page_counter_template || "{n} / {total}", { n: idx + 1, total: CHAPTERS.length });
+    pageName.textContent = CHAPTERS[idx];
+    progressFill.style.width = (((idx + 1) / CHAPTERS.length) * 100) + "%";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  prevBtn.addEventListener("click", () => goToPage(currentPage - 1));
+  nextBtn.addEventListener("click", () => goToPage(currentPage + 1));
+  document.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (e.key === "ArrowRight") { e.preventDefault(); goToPage(currentPage + 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); goToPage(currentPage - 1); }
+    else if (e.key === " " && tag !== "BUTTON") { e.preventDefault(); goToPage(currentPage + 1); }
+  });
+
+  /* ---- Page 1: Segment Bars ---- */
+  function renderPage1Segments() {
+    const wrap = document.getElementById("p1Segments");
+    const maxB = PZ.segments_scale_max_b;
+    wrap.innerHTML = PZ.segments.map((s, i) => {
+      const pct = (s.rev_b / maxB) * 100;
+      const val = fmt(PZ.segment_value_template || "${rev}B", { rev: s.rev_b.toFixed(2) });
+      const gm = fmt(PZ.segment_gm_template || "({gm}%)", { gm: s.gm_pct });
+      return `
+        <div class="spread-row" style="grid-template-columns:145px 1fr 110px">
+          <div class="spread-label">${s.name}</div>
+          <div class="spread-track">
+            <div class="spread-fill" style="width:${pct.toFixed(1)}%;background:var(--blue);--bd:${i * 90}ms"></div>
+          </div>
+          <div class="spread-val">${val} <span style="color:var(--green);font-weight:600;font-size:11.5px">${gm}</span></div>
+        </div>`;
+    }).join("");
+  }
+
+  /* ---- SVG Utilities ---- */
+  const hW = 580, hH = 310, hL = 50, hR = 46, hT = 56, hB = 38;
+  const hPlotW = hW - hL - hR;
+  const hPlotH = hH - hT - hB;
+  const mapY = (v, lo, hi) => hT + ((hi - v) / (hi - lo)) * hPlotH;
+  const polyPath = (pts) => pts.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(" ");
+
+  function legend(items) {
+    return (items || []).map((g) => {
+      const x = hL + g.x;
+      if (g.kind === "bar") {
+        return `<rect x="${x}" y="42" width="10" height="7" rx="2" fill="${g.color}"${g.opacity != null ? ` opacity="${g.opacity}"` : ""}/><text x="${x + 14}" y="49" fill="var(--sub)" font-size="10.5">${g.label}</text>`;
+      }
+      if (g.kind === "dot") {
+        return `<circle cx="${x}" cy="45" r="4" fill="${g.color}"/><text x="${x + 8}" y="49" fill="var(--sub)" font-size="10.5">${g.label}</text>`;
+      }
+      const dash = g.kind === "dash" ? ` stroke-dasharray="${g.dash || (g.color === "var(--coral)" && g.sw === 1.8 ? "3 3" : "4 3")}"` : "";
+      const sw = g.sw || (g.kind === "dash" ? 2 : 2.5);
+      const len = g.line_len || 15;
+      const tdx = g.text_dx || (len + 4);
+      return `<line x1="${x}" x2="${x + len}" y1="45" y2="45" stroke="${g.color}" stroke-width="${sw}"${dash}/><text x="${x + tdx}" y="49" fill="var(--sub)" font-size="10.5">${g.label}</text>`;
+    }).join("");
+  }
+
+  function kpiStrip(list) {
+    return list.map((k) => `<div class="card"><div class="kpi-label">${k.label}</div><div class="kpi-value" style="font-size:21px">${k.value}</div><div class="kpi-detail">${k.detail}</div></div>`).join("");
+  }
+
+  /* ---- Page 2: Historical Explorer ---- */
+  document.getElementById("histTabs").addEventListener("click", (e) => {
+    const btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    histTab = btn.getAttribute("data-tab");
+    document.querySelectorAll("#histTabs .seg-btn").forEach((b) => {
+      const active = b === btn;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    renderHistory();
+  });
+
+  function renderHistory() {
+    const left = document.getElementById("histChartLeft");
+    const right = document.getElementById("histChartRight");
+    const foot = document.getElementById("histFootnote");
+    const kpis = document.getElementById("histKpis");
+
+    if (histTab === "annual") {
+      const A = HI.annual;
+      const L = A.left, R = A.right;
+      const rows = A.rows;
+      const step = hPlotW / rows.length;
+      const [rLo, rHi] = L.rev_domain;
+      const [mLo, mHi] = L.margin_domain;
+      const revBars = rows.map((d, idx) => {
+        const cx = hL + step * (idx + 0.5);
+        const bw = step * 0.52;
+        const yTop = mapY(d.rev, rLo, rHi);
+        const h = mapY(0, rLo, rHi) - yTop;
+        const tip = `<strong>${d.p}</strong><br/>Revenue: $${d.rev.toFixed(2)}B<br/>Gross Margin: ${d.gm}%<br/>Op. Margin: ${d.om}%`;
+        return `<g data-tip="${escAttr(tip)}">
+          <rect class="svg-bar-v" style="--bd:${idx * 55}ms" x="${(cx - bw / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="var(--blue)" opacity="${idx === rows.length - 1 ? 0.9 : 0.45}"/>
+          <text x="${cx.toFixed(1)}" y="${hH - 12}" text-anchor="middle" fill="var(--tick)" font-size="11">${d.p}</text>
+        </g>`;
+      }).join("");
+      const gmPath = polyPath(rows.map((d, i) => ({ x: hL + step * (i + 0.5), y: mapY(d.gm, mLo, mHi) })));
+      const omPath = polyPath(rows.map((d, i) => ({ x: hL + step * (i + 0.5), y: mapY(d.om, mLo, mHi) })));
+      const pts = rows.map((d, i) => {
+        const cx = hL + step * (i + 0.5);
+        const tip = `<strong>${d.p}</strong><br/>Revenue: $${d.rev.toFixed(2)}B<br/>Gross Margin: ${d.gm}%<br/>Op. Margin: ${d.om}%`;
+        return `<g data-tip="${escAttr(tip)}">
+          <circle cx="${cx.toFixed(1)}" cy="${mapY(d.gm, mLo, mHi).toFixed(1)}" r="4" fill="var(--yellow)"/>
+          <circle cx="${cx.toFixed(1)}" cy="${mapY(d.om, mLo, mHi).toFixed(1)}" r="3.5" fill="var(--green)"/>
+        </g>`;
+      }).join("");
+
+      left.innerHTML = `<svg viewBox="0 0 ${hW} ${hH}" role="img" aria-label="${escAttr(L.aria)}">
+        <text x="${hL}" y="18" fill="var(--ink)" font-size="13" font-weight="700">${L.title}</text>
+        <text x="${hL}" y="34" fill="var(--sub)" font-size="11">${L.subtitle}</text>
+        ${legend(L.legends)}
+        ${L.rev_ticks.map((v) => `<line x1="${hL}" x2="${hW - hR}" y1="${mapY(v, rLo, rHi)}" y2="${mapY(v, rLo, rHi)}" stroke="var(--grid)"/><text x="${hL - 7}" y="${mapY(v, rLo, rHi) + 4}" text-anchor="end" fill="var(--tick)" font-size="10.5">$${v}</text>`).join("")}
+        ${L.margin_ticks.map((m) => `<text x="${hW - hR + 7}" y="${mapY(m, mLo, mHi) + 4}" fill="var(--tick)" font-size="10.5">${m}%</text>`).join("")}
+        <line x1="${hL}" x2="${hW - hR}" y1="${mapY(0, mLo, mHi)}" y2="${mapY(0, mLo, mHi)}" stroke="var(--axis)" stroke-dasharray="2 3"/>
+        ${revBars}
+        <path class="svg-line-draw" d="${gmPath}" fill="none" stroke="var(--yellow)" stroke-width="2.5"/>
+        <path class="svg-line-draw" style="--ld:220ms" d="${omPath}" fill="none" stroke="var(--green)" stroke-width="2" stroke-dasharray="4 3"/>
+        ${pts}
+      </svg>`;
+
+      const [cLo, cHi] = R.domain;
+      const y0 = mapY(0, cLo, cHi);
+      const cfBars = rows.map((d, idx) => {
+        const cx = hL + step * (idx + 0.5);
+        const bw = step * 0.28;
+        const tip = `<strong>${d.p}</strong><br/>OCF: $${d.ocf.toFixed(2)}B<br/>Gross CapEx: $${d.capex.toFixed(2)}B<br/>FCF: $${d.fcf.toFixed(2)}B<br/>Net Cash: $${d.net_cash.toFixed(2)}B`;
+        return `<g data-tip="${escAttr(tip)}">
+          <rect class="svg-bar-v" style="--bd:${idx * 50}ms" x="${(cx - bw - 1).toFixed(1)}" y="${mapY(d.ocf, cLo, cHi).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y0 - mapY(d.ocf, cLo, cHi)).toFixed(1)}" rx="2" fill="var(--blue)" opacity="0.6"/>
+          <rect class="svg-bar-v" style="--bd:${idx * 50 + 30}ms" x="${(cx + 1).toFixed(1)}" y="${mapY(d.capex, cLo, cHi).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y0 - mapY(d.capex, cLo, cHi)).toFixed(1)}" rx="2" fill="var(--coral)" opacity="0.7"/>
+          <text x="${cx.toFixed(1)}" y="${hH - 12}" text-anchor="middle" fill="var(--tick)" font-size="11">${d.p}</text>
+        </g>`;
+      }).join("");
+      const fcfPath = polyPath(rows.map((d, i) => ({ x: hL + step * (i + 0.5), y: mapY(d.fcf, cLo, cHi) })));
+      const ncPath = polyPath(rows.map((d, i) => ({ x: hL + step * (i + 0.5), y: mapY(d.net_cash, cLo, cHi) })));
+      const cfPts = rows.map((d, i) => {
+        const cx = hL + step * (i + 0.5);
+        const tip = `<strong>${d.p}</strong><br/>FCF: $${d.fcf.toFixed(2)}B · Net Cash: $${d.net_cash.toFixed(2)}B`;
+        return `<g data-tip="${escAttr(tip)}">
+          <circle cx="${cx.toFixed(1)}" cy="${mapY(d.fcf, cLo, cHi).toFixed(1)}" r="4" fill="var(--green)"/>
+          <circle cx="${cx.toFixed(1)}" cy="${mapY(d.net_cash, cLo, cHi).toFixed(1)}" r="3.5" fill="var(--yellow)"/>
+        </g>`;
+      }).join("");
+
+      right.innerHTML = `<svg viewBox="0 0 ${hW} ${hH}" role="img" aria-label="${escAttr(R.aria)}">
+        <text x="${hL}" y="18" fill="var(--ink)" font-size="13" font-weight="700">${R.title}</text>
+        <text x="${hL}" y="34" fill="var(--sub)" font-size="11">${R.subtitle}</text>
+        ${legend(R.legends)}
+        ${R.ticks.map((v) => `<line x1="${hL}" x2="${hW - hR}" y1="${mapY(v, cLo, cHi)}" y2="${mapY(v, cLo, cHi)}" stroke="${v === 0 ? "var(--axis)" : "var(--grid)"}"/><text x="${hL - 7}" y="${mapY(v, cLo, cHi) + 4}" text-anchor="end" fill="var(--tick)" font-size="10.5">$${v}</text>`).join("")}
+        ${cfBars}
+        <path class="svg-line-draw" d="${fcfPath}" fill="none" stroke="var(--green)" stroke-width="2.5"/>
+        <path class="svg-line-draw" style="--ld:220ms" d="${ncPath}" fill="none" stroke="var(--yellow)" stroke-width="2.5" stroke-dasharray="4 3"/>
+        ${cfPts}
+      </svg>`;
+
+      foot.innerHTML = A.footnote_html || "";
+      kpis.innerHTML = kpiStrip(A.kpis);
+
+    } else if (histTab === "quarterly") {
+      const Q = HI.quarterly;
+      const L = Q.left, R = Q.right;
+      const rows = Q.rows;
+      const step = hPlotW / rows.length;
+      const [rLo, rHi] = L.rev_domain;
+      const [gLo, gHi] = L.gm_domain;
+      const qBars = rows.map((d, idx) => {
+        const cx = hL + step * (idx + 0.5);
+        const bw = step * 0.54;
+        const yTop = mapY(d.rev, rLo, rHi);
+        const tip = `<strong>${d.p}</strong><br/>Revenue: $${d.rev.toFixed(2)}B<br/>Gross Margin: ${d.gm}%`;
+        return `<g data-tip="${escAttr(tip)}">
+          <rect class="svg-bar-v" style="--bd:${idx * 50}ms" x="${(cx - bw / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${bw.toFixed(1)}" height="${(mapY(0, rLo, rHi) - yTop).toFixed(1)}" rx="3" fill="var(--blue)" opacity="${idx === rows.length - 1 ? 0.92 : 0.48}"/>
+          <text x="${cx.toFixed(1)}" y="${hH - 12}" text-anchor="middle" fill="var(--tick)" font-size="10">${d.p}</text>
+        </g>`;
+      }).join("");
+      const qGmPath = polyPath(rows.map((d, i) => ({ x: hL + step * (i + 0.5), y: mapY(d.gm, gLo, gHi) })));
+      const qPts = rows.map((d, i) => {
+        const cx = hL + step * (i + 0.5);
+        return `<circle data-tip="${escAttr(`<strong>${d.p}</strong><br/>Rev: $${d.rev.toFixed(2)}B · GM: ${d.gm}%`)}" cx="${cx.toFixed(1)}" cy="${mapY(d.gm, gLo, gHi).toFixed(1)}" r="4" fill="var(--yellow)"/>`;
+      }).join("");
+
+      left.innerHTML = `<svg viewBox="0 0 ${hW} ${hH}" role="img" aria-label="${escAttr(L.aria)}">
+        <text x="${hL}" y="18" fill="var(--ink)" font-size="13" font-weight="700">${L.title}</text>
+        <text x="${hL}" y="34" fill="var(--sub)" font-size="11">${L.subtitle}</text>
+        ${legend(L.legends)}
+        ${L.rev_ticks.map((v) => `<line x1="${hL}" x2="${hW - hR}" y1="${mapY(v, rLo, rHi)}" y2="${mapY(v, rLo, rHi)}" stroke="var(--grid)"/><text x="${hL - 7}" y="${mapY(v, rLo, rHi) + 4}" text-anchor="end" fill="var(--tick)" font-size="10.5">$${v}</text>`).join("")}
+        ${L.gm_ticks.map((m) => `<text x="${hW - hR + 7}" y="${mapY(m, gLo, gHi) + 4}" fill="var(--tick)" font-size="10.5">${m}%</text>`).join("")}
+        ${qBars}
+        <path class="svg-line-draw" d="${qGmPath}" fill="none" stroke="var(--yellow)" stroke-width="2.5"/>
+        ${qPts}
+      </svg>`;
+
+      const [dLo, dHi] = R.domain;
+      const depBars = rows.map((d, idx) => {
+        const cx = hL + step * (idx + 0.5);
+        const bw = step * 0.42;
+        const tip = `<strong>${d.p}</strong><br/>Cash &amp; Inv: $${d.cash.toFixed(2)}B<br/>Debt: $${d.debt.toFixed(2)}B<br/>FCF: $${d.fcf.toFixed(2)}B${d.deposits !== null && d.deposits !== undefined ? `<br/>Customer Deposits: $${d.deposits.toFixed(2)}B` : ""}`;
+        const rect = (d.deposits !== null && d.deposits !== undefined && d.deposits > 0)
+          ? `<rect class="svg-bar-v" style="--bd:${idx * 50}ms" x="${(cx - bw / 2).toFixed(1)}" y="${mapY(d.deposits, dLo, dHi).toFixed(1)}" width="${bw.toFixed(1)}" height="${(mapY(0, dLo, dHi) - mapY(d.deposits, dLo, dHi)).toFixed(1)}" rx="2" fill="var(--yellow)" opacity="0.85"/>`
+          : "";
+        return `<g data-tip="${escAttr(tip)}">${rect}<text x="${cx.toFixed(1)}" y="${hH - 12}" text-anchor="middle" fill="var(--tick)" font-size="10">${d.p}</text></g>`;
+      }).join("");
+      const cashP = polyPath(rows.map((d, i) => ({ x: hL + step * (i + 0.5), y: mapY(d.cash, dLo, dHi) })));
+      const fcfP = polyPath(rows.map((d, i) => ({ x: hL + step * (i + 0.5), y: mapY(Math.max(dLo, d.fcf), dLo, dHi) })));
+      const debtP = polyPath(rows.map((d, i) => ({ x: hL + step * (i + 0.5), y: mapY(d.debt, dLo, dHi) })));
+      const q2Pts = rows.map((d, i) => {
+        const cx = hL + step * (i + 0.5);
+        const tip = `<strong>${d.p}</strong><br/>Cash: $${d.cash.toFixed(2)}B · FCF: $${d.fcf.toFixed(2)}B · Debt: $${d.debt.toFixed(2)}B`;
+        return `<g data-tip="${escAttr(tip)}">
+          <circle cx="${cx.toFixed(1)}" cy="${mapY(d.cash, dLo, dHi).toFixed(1)}" r="4" fill="var(--blue)"/>
+          <circle cx="${cx.toFixed(1)}" cy="${mapY(Math.max(dLo, d.fcf), dLo, dHi).toFixed(1)}" r="3.5" fill="var(--green)"/>
+        </g>`;
+      }).join("");
+
+      right.innerHTML = `<svg viewBox="0 0 ${hW} ${hH}" role="img" aria-label="${escAttr(R.aria)}">
+        <text x="${hL}" y="18" fill="var(--ink)" font-size="13" font-weight="700">${R.title}</text>
+        <text x="${hL}" y="34" fill="var(--sub)" font-size="11">${R.subtitle}</text>
+        ${legend(R.legends)}
+        ${R.ticks.map((v) => `<line x1="${hL}" x2="${hW - hR}" y1="${mapY(v, dLo, dHi)}" y2="${mapY(v, dLo, dHi)}" stroke="var(--grid)"/><text x="${hL - 7}" y="${mapY(v, dLo, dHi) + 4}" text-anchor="end" fill="var(--tick)" font-size="10.5">$${v}</text>`).join("")}
+        ${depBars}
+        <path class="svg-line-draw" d="${cashP}" fill="none" stroke="var(--blue)" stroke-width="2.5"/>
+        <path class="svg-line-draw" style="--ld:180ms" d="${fcfP}" fill="none" stroke="var(--green)" stroke-width="2.5"/>
+        <path class="svg-line-draw" style="--ld:260ms" d="${debtP}" fill="none" stroke="var(--coral)" stroke-width="2" stroke-dasharray="4 3"/>
+        ${q2Pts}
+      </svg>`;
+
+      foot.innerHTML = Q.footnote_html || "";
+      kpis.innerHTML = kpiStrip(Q.kpis);
+
+    } else {
+      const MK = HI.market;
+      const L = MK.left, R = MK.right;
+      const rows = MK.rows;
+      const mx = (i) => hL + (i / (rows.length - 1)) * hPlotW;
+      const [pLo, pHi] = L.price_domain;
+      const [vLo, vHi] = L.vol_domain;
+      const pxPath = polyPath(rows.map((d, i) => ({ x: mx(i), y: mapY(d.px, pLo, pHi) })));
+      const v63Path = polyPath(rows.map((d, i) => d.v63 !== null && d.v63 !== undefined ? { x: mx(i), y: mapY(d.v63, vLo, vHi) } : null).filter(Boolean));
+      const v252Path = polyPath(rows.map((d, i) => d.v252 !== null && d.v252 !== undefined ? { x: mx(i), y: mapY(d.v252, vLo, vHi) } : null).filter(Boolean));
+      const hitAreas1 = rows.map((d, i) => {
+        const tip = `<strong>${d.m}</strong><br/>${L.price_tip_label || "Close"}: $${d.px.toFixed(2)}${d.v252 ? `<br/>252d Vol: ${d.v252}%` : ""}${d.v63 ? `<br/>63d Vol: ${d.v63}%` : ""}`;
+        return `<circle data-tip="${escAttr(tip)}" cx="${mx(i).toFixed(1)}" cy="${mapY(d.px, pLo, pHi).toFixed(1)}" r="6" fill="transparent" style="cursor:pointer"/>`;
+      }).join("");
+      const ref = L.reference_line;
+      const peak = L.peak_annotation;
+      const last = rows[rows.length - 1];
+
+      left.innerHTML = `<svg viewBox="0 0 ${hW} ${hH}" role="img" aria-label="${escAttr(L.aria)}">
+        <text x="${hL}" y="18" fill="var(--ink)" font-size="13" font-weight="700">${L.title}</text>
+        <text x="${hL}" y="34" fill="var(--sub)" font-size="11">${L.subtitle}</text>
+        ${legend(L.legends)}
+        ${L.price_ticks.map((v) => `<line x1="${hL}" x2="${hW - hR}" y1="${mapY(v, pLo, pHi)}" y2="${mapY(v, pLo, pHi)}" stroke="var(--grid)"/><text x="${hL - 7}" y="${mapY(v, pLo, pHi) + 4}" text-anchor="end" fill="var(--tick)" font-size="10.5">$${v}</text>`).join("")}
+        ${L.vol_ticks.map((v) => `<text x="${hW - hR + 7}" y="${mapY(v, vLo, vHi) + 4}" fill="var(--tick)" font-size="10.5">${v}%</text>`).join("")}
+        ${ref ? `<line x1="${hL}" x2="${hW - hR}" y1="${mapY(ref.value, vLo, vHi)}" y2="${mapY(ref.value, vLo, vHi)}" stroke="var(--yellow)" stroke-dasharray="2 4" opacity="0.6"/>
+        <text x="${hL + 6}" y="${mapY(ref.value, vLo, vHi) - 5}" fill="var(--yellow)" font-size="10">${ref.label}</text>` : ""}
+        <path class="svg-line-draw" d="${pxPath}" fill="none" stroke="var(--blue)" stroke-width="2.5"/>
+        <path class="svg-line-draw" style="--ld:180ms" d="${v63Path}" fill="none" stroke="var(--coral)" stroke-width="1.6" stroke-dasharray="3 3"/>
+        <path class="svg-line-draw" style="--ld:240ms" d="${v252Path}" fill="none" stroke="var(--yellow)" stroke-width="2.5"/>
+        ${peak ? `<circle cx="${mx(peak.index).toFixed(1)}" cy="${mapY(rows[peak.index].px, pLo, pHi).toFixed(1)}" r="4" fill="var(--blue)"/>
+        <text x="${(mx(peak.index) - 8).toFixed(1)}" y="${(mapY(rows[peak.index].px, pLo, pHi) - 8).toFixed(1)}" text-anchor="end" fill="var(--ink)" font-size="10.5" font-weight="600">${peak.label}</text>` : ""}
+        <circle cx="${(hW - hR).toFixed(1)}" cy="${mapY(last.px, pLo, pHi).toFixed(1)}" r="4" fill="var(--blue)"/>
+        ${MK.x_tick_indices.filter((i) => i < rows.length).map((i) => `<text x="${mx(i).toFixed(1)}" y="${hH - 12}" text-anchor="middle" fill="var(--tick)" font-size="10.5">${rows[i].m}</text>`).join("")}
+        ${hitAreas1}
+      </svg>`;
+
+      const [sLo, sHi] = R.domain;
+      const bbbPath = polyPath(rows.map((d, i) => ({ x: mx(i), y: mapY(d.bbb, sLo, sHi) })));
+      const igPath = polyPath(rows.map((d, i) => ({ x: mx(i), y: mapY(d.ig, sLo, sHi) })));
+      const hitAreas2 = rows.map((d, i) => {
+        const tip = `<strong>${d.m}</strong><br/>FRED BBB OAS: ${d.bbb} bps<br/>FRED IG OAS: ${d.ig} bps`;
+        return `<circle data-tip="${escAttr(tip)}" cx="${mx(i).toFixed(1)}" cy="${mapY(d.bbb, sLo, sHi).toFixed(1)}" r="6" fill="transparent" style="cursor:pointer"/>`;
+      }).join("");
+      const ml = R.model_line;
+
+      right.innerHTML = `<svg viewBox="0 0 ${hW} ${hH}" role="img" aria-label="${escAttr(R.aria)}">
+        <text x="${hL}" y="18" fill="var(--ink)" font-size="13" font-weight="700">${R.title}</text>
+        <text x="${hL}" y="34" fill="var(--sub)" font-size="11">${R.subtitle}</text>
+        ${legend(R.legends)}
+        ${R.ticks.map((v) => `<line x1="${hL}" x2="${hW - hR}" y1="${mapY(v, sLo, sHi)}" y2="${mapY(v, sLo, sHi)}" stroke="var(--grid)"/><text x="${hL - 7}" y="${mapY(v, sLo, sHi) + 4}" text-anchor="end" fill="var(--tick)" font-size="10.5">${v}</text>`).join("")}
+        ${ml ? `<line x1="${hL}" x2="${hW - hR}" y1="${mapY(ml.value, sLo, sHi)}" y2="${mapY(ml.value, sLo, sHi)}" stroke="var(--green)" stroke-width="2" stroke-dasharray="5 4"/>
+        <text x="${hL + 6}" y="${mapY(ml.value, sLo, sHi) - 6}" fill="var(--green)" font-size="10.5" font-weight="600">${ml.label}</text>` : ""}
+        <path class="svg-line-draw" d="${bbbPath}" fill="none" stroke="var(--blue)" stroke-width="2.5"/>
+        <path class="svg-line-draw" style="--ld:200ms" d="${igPath}" fill="none" stroke="var(--sub)" stroke-width="2" stroke-dasharray="4 3"/>
+        ${(R.live_points || []).map((p) => `<circle data-tip="${escAttr(p.tip_html)}" cx="${(hW - hR).toFixed(1)}" cy="${mapY(p.value, sLo, sHi).toFixed(1)}" r="5" fill="${p.color}" stroke="var(--ink)" stroke-width="1.5"/>`).join("")}
+        ${R.live_label ? `<text x="${(hW - hR - 8).toFixed(1)}" y="${(mapY(R.live_label_anchor_value, sLo, sHi) - 7).toFixed(1)}" text-anchor="end" fill="var(--ink)" font-size="10.5" font-weight="600">${R.live_label}</text>` : ""}
+        ${MK.x_tick_indices.filter((i) => i < rows.length).map((i) => `<text x="${mx(i).toFixed(1)}" y="${hH - 12}" text-anchor="middle" fill="var(--tick)" font-size="10.5">${rows[i].m}</text>`).join("")}
+        ${hitAreas2}
+      </svg>`;
+
+      foot.innerHTML = MK.footnote_html || "";
+      kpis.innerHTML = kpiStrip(MK.kpis);
+    }
+    bindTips(left);
+    bindTips(right);
+  }
+
+  /* ---- Page 3: Credit Spread Ladder & Balance Sheet SVG ---- */
+  function renderCreditPage() {
+    const barsWrap = document.getElementById("p3SpreadBars");
+    const sMax = CR.spread_scale_max_bps;
+    barsWrap.innerHTML = CR.spread_bars.map((b, i) => {
+      const pct = (b.value / sMax) * 100;
+      return `<div class="spread-row ${b.highlight ? "highlight" : ""}">
+        <div class="spread-label">${b.label}<span class="spread-meta">${b.meta}</span></div>
+        <div class="spread-track">
+          <div class="spread-fill" style="width:${pct.toFixed(1)}%;background:${b.color};--bd:${i * 40}ms"></div>
+        </div>
+        <div class="spread-val">${b.value.toFixed(1)} bps</div>
+      </div>`;
+    }).join("");
+
+    const bsWrap = document.getElementById("p3BalanceSvg");
+    const items = CR.balance_items;
+    const bMax = CR.balance_scale_max_b;
+    bsWrap.innerHTML = `<svg viewBox="0 0 460 ${CR.balance_viewbox_height || (24 + items.length * 35)}" width="100%" role="img" aria-label="${escAttr(CR.balance_title)}">
+      ${items.map((it, idx) => {
+        const y = 12 + idx * 35;
+        const w = (it.value_b / bMax) * 240;
+        return `<g>
+          <text x="0" y="${y + 15}" fill="var(--ink)" font-size="12" font-weight="600">${it.label}</text>
+          <rect x="148" y="${y + 3}" width="240" height="16" rx="4" fill="var(--surface-2)"/>
+          <rect class="svg-bar-h" style="--bd:${idx * 80}ms" x="148" y="${y + 3}" width="${w.toFixed(1)}" height="16" rx="4" fill="${it.color}"/>
+          <text x="396" y="${y + 15}" fill="var(--ink)" font-size="12" font-weight="700">$${it.value_b.toFixed(2)}B</text>
+        </g>`;
+      }).join("")}
+    </svg>`;
+  }
+
+  /* ---- Page 5: Interactive Engine Selection ---- */
+  function selectEngine(idx) {
+    document.querySelectorAll("[data-eng]").forEach((el) => {
+      el.classList.toggle("selected", Number(el.getAttribute("data-eng")) === idx);
+    });
+  }
+  document.getElementById("page-4").addEventListener("click", (e) => {
+    const target = e.target.closest("[data-eng]");
+    if (target) selectEngine(Number(target.getAttribute("data-eng")));
+  });
+
+  /* ---- Page 6: Valuation & Scenario Switcher ---- */
+  document.getElementById("caseTabs").addEventListener("click", (e) => {
+    const btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    caseKey = btn.getAttribute("data-case");
+    document.querySelectorAll("#caseTabs .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    renderValuationPage();
+  });
+
+  document.getElementById("roicBtns").addEventListener("click", (e) => {
+    const btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    selRoic = btn.getAttribute("data-roic");
+    document.querySelectorAll("#roicBtns .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    updateSensitivity();
+  });
+
+  document.getElementById("gBtns").addEventListener("click", (e) => {
+    const btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    selG = btn.getAttribute("data-g");
+    document.querySelectorAll("#gBtns .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    updateSensitivity();
+  });
+
+  function updateSensitivity() {
+    const cell = SC.sensitivity.cells[`${selRoic}_${selG}`];
+    if (!cell) return;
+    const gap = ((cell.ps - MARKET.close_price) / MARKET.close_price) * 100;
+    const out = document.getElementById("sensOutput");
+    out.className = "callout " + (gap >= 0 ? "good" : "warn");
+    out.innerHTML = fmt(SC.sensitivity.output_template_html, {
+      roic: selRoic, g: selG, ps: cell.ps.toFixed(1), ev: cell.ev_b.toFixed(1), gap: signed1(gap)
+    });
+  }
+
+  function renderValuationPage() {
+    const c = SC.cases[caseKey];
+    document.getElementById("caseNarrative").innerHTML = c.narrative_html;
+    const left = document.getElementById("caseChartLeft");
+    const right = document.getElementById("caseChartRight");
+
+    if (c.years) {
+      const T = SC.trajectory_chart;
+      const [tLo, tHi] = T.domain;
+      const yrs = c.years;
+      const step = hPlotW / yrs.length;
+      const bars = yrs.map((y, idx) => {
+        const cx = hL + step * (idx + 0.5);
+        const bw = step * 0.24;
+        const tip = `<strong>${y.fy} (${c.label})</strong><br/>Revenue: $${y.rev_b.toFixed(1)}B<br/>Op. Income: $${y.ebit_b.toFixed(1)}B<br/>CapEx: $${y.capex_b.toFixed(1)}B<br/>Free Cash Flow: $${y.fcff_b.toFixed(1)}B`;
+        const bar = (v, x, delay, color, op) => `<rect class="svg-bar-v" style="--bd:${delay}ms" x="${x.toFixed(1)}" y="${mapY(v, tLo, tHi).toFixed(1)}" width="${bw.toFixed(1)}" height="${(mapY(0, tLo, tHi) - mapY(v, tLo, tHi)).toFixed(1)}" rx="3" fill="${color}" opacity="${op}"/>`;
+        return `<g data-tip="${escAttr(tip)}">
+          ${bar(y.rev_b, cx - bw * 1.5 - 2, idx * 65, "var(--blue)", 0.82)}
+          ${bar(y.fcff_b, cx - bw * 0.5, idx * 65 + 40, "var(--green)", 0.9)}
+          ${bar(y.capex_b, cx + bw * 0.5 + 2, idx * 65 + 80, "var(--coral)", 0.78)}
+          <text x="${cx.toFixed(1)}" y="${hH - 12}" text-anchor="middle" fill="var(--tick)" font-size="11">${y.fy}</text>
+        </g>`;
+      }).join("");
+      left.innerHTML = `<svg viewBox="0 0 ${hW} ${hH}" role="img" aria-label="Projected revenue, free cash flow, and CapEx">
+        <text x="${hL}" y="18" fill="var(--ink)" font-size="13" font-weight="700">${fmt(T.title_template, { label: c.label })}</text>
+        <text x="${hL}" y="34" fill="var(--sub)" font-size="11">${fmt(T.subtitle_template, { pv: c.pv_explicit_b.toFixed(1), share: (100 - c.tv_share_pct).toFixed(1) })}</text>
+        <rect x="${hL}" y="42" width="10" height="7" rx="2" fill="var(--blue)"/><text x="${hL + 14}" y="49" fill="var(--sub)" font-size="10.5">Revenue</text>
+        <rect x="${hL + 75}" y="42" width="10" height="7" rx="2" fill="var(--green)"/><text x="${hL + 89}" y="49" fill="var(--sub)" font-size="10.5">Free Cash Flow</text>
+        <rect x="${hL + 185}" y="42" width="10" height="7" rx="2" fill="var(--coral)"/><text x="${hL + 199}" y="49" fill="var(--sub)" font-size="10.5">CapEx</text>
+        ${T.ticks.map((v) => `<line x1="${hL}" x2="${hW - hR}" y1="${mapY(v, tLo, tHi)}" y2="${mapY(v, tLo, tHi)}" stroke="var(--grid)"/><text x="${hL - 7}" y="${mapY(v, tLo, tHi) + 4}" text-anchor="end" fill="var(--tick)" font-size="10.5">$${v}</text>`).join("")}
+        ${bars}
+      </svg>`;
+    } else if (c.cushion_chart) {
+      const K = c.cushion_chart;
+      left.innerHTML = `<svg viewBox="0 0 ${hW} ${hH}" role="img" aria-label="Downside stress valuation cushion">
+        <text x="${hL}" y="18" fill="var(--ink)" font-size="13" font-weight="700">${K.title}</text>
+        <text x="${hL}" y="34" fill="var(--sub)" font-size="11">${K.subtitle}</text>
+        ${K.items.map((it, idx) => {
+          const y = 78 + idx * 52;
+          const w = (it.value_b / K.scale_max_b) * 340;
+          return `<g>
+            <text x="${hL}" y="${y}" fill="var(--ink)" font-size="12" font-weight="600">${it.label}</text>
+            <rect x="${hL}" y="${y + 8}" width="340" height="16" rx="4" fill="var(--surface-2)"/>
+            <rect class="svg-bar-h" style="--bd:${idx * 80}ms" x="${hL}" y="${y + 8}" width="${w.toFixed(1)}" height="16" rx="4" fill="${it.color}"/>
+            <text x="${hL + 350}" y="${y + 20}" fill="var(--ink)" font-size="12.5" font-weight="700">$${it.value_b.toFixed(1)}B</text>
+          </g>`;
+        }).join("")}
+      </svg>`;
+    }
+
+    const B = SC.bridge_chart;
+    const cols = [
+      { label: B.labels.existing, val: c.aip_leg_b, col: "var(--sub)" },
+      { label: B.labels.growth, val: c.pvgo_leg_b, col: "var(--blue)" },
+      { label: B.labels.cash, val: B.cash_b, col: "var(--green)" },
+      { label: B.labels.equity, val: c.eq_b, col: "var(--yellow)" },
+      { label: B.labels.market, val: B.market_cap_b, col: "var(--neutral-bar)" }
+    ];
+    const maxV = Math.max(B.min_axis_max, c.eq_b * 1.08);
+    const step2 = hPlotW / cols.length;
+    right.innerHTML = `<svg viewBox="0 0 ${hW} ${hH}" role="img" aria-label="Valuation bridge components">
+      <text x="${hL}" y="18" fill="var(--ink)" font-size="13" font-weight="700">${B.title}</text>
+      <text x="${hL}" y="34" fill="var(--sub)" font-size="11">${fmt(B.subtitle_template, { label: c.label, ps: c.ps.toFixed(2), shares: B.shares_display, close: B.close_display })}</text>
+      ${B.ticks.map((v) => `<line x1="${hL}" x2="${hW - hR}" y1="${mapY(v, 0, maxV)}" y2="${mapY(v, 0, maxV)}" stroke="var(--grid)"/><text x="${hL - 7}" y="${mapY(v, 0, maxV) + 4}" text-anchor="end" fill="var(--tick)" font-size="10.5">$${v}</text>`).join("")}
+      ${cols.map((it, idx) => {
+        const cx = hL + step2 * (idx + 0.5);
+        const bw = step2 * 0.54;
+        const yTop = mapY(it.val, 0, maxV);
+        return `<g data-tip="${escAttr(`<strong>${it.label}</strong><br/>$${it.val.toFixed(1)}B`)}">
+          <rect class="svg-bar-v" style="--bd:${idx * 70}ms" x="${(cx - bw / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${bw.toFixed(1)}" height="${(mapY(0, 0, maxV) - yTop).toFixed(1)}" rx="4" fill="${it.col}" opacity="0.9"/>
+          <text x="${cx.toFixed(1)}" y="${(yTop - 7).toFixed(1)}" text-anchor="middle" fill="var(--ink)" font-size="11" font-weight="700">$${it.val.toFixed(0)}B</text>
+          <text x="${cx.toFixed(1)}" y="${hH - 12}" text-anchor="middle" fill="var(--tick)" font-size="10.5">${it.label}</text>
+        </g>`;
+      }).join("")}
+    </svg>`;
+
+    bindTips(left);
+    bindTips(right);
+    updateSensitivity();
+  }
+
+  /* ---- Page 7: Stress Tests ---- */
+  function renderStressPage() {
+    const C = ST.chart;
+    const tbody = document.getElementById("stressTableBody");
+    tbody.innerHTML = ST.rows.map((s) => `
+      <tr>
+        <td><strong>${s.name}</strong></td>
+        <td class="num-col">$${s.ev_b.toFixed(1)}B</td>
+        <td class="num-col">$${s.debt_b.toFixed(2)}B</td>
+        <td class="num-col">$${s.ps.toFixed(2)}</td>
+        <td class="num-col">${s.diff_jump_bps.toFixed(1)} bps</td>
+        <td class="num-col">${s.dilution_bps.toFixed(1)} bps</td>
+        <td class="num-col ${s.total_bps >= C.warn_spread_at_or_above ? "tone-warn" : ""}">${s.total_bps.toFixed(1)} bps</td>
+      </tr>`).join("");
+
+    const wrap = document.getElementById("stressChartWrap");
+    const cW = 960, cH = 290, cL = 260, cR = 80, cT = 48, cB = 34;
+    const [dLo, dHi] = C.domain;
+    const cx = (v) => cL + ((v - dLo) / (dHi - dLo)) * (cW - cL - cR);
+    const rowH = (cH - cT - cB) / ST.rows.length;
+    const close = MARKET.close_price;
+    wrap.innerHTML = `<svg viewBox="0 0 ${cW} ${cH}" role="img" aria-label="Re-solved stress test equity values per share">
+      <text x="${cL}" y="18" fill="var(--ink)" font-size="13.5" font-weight="700">${C.title}</text>
+      <text x="${cL}" y="34" fill="var(--sub)" font-size="11.5">${C.subtitle}</text>
+      ${C.ticks.map((v) => `<line x1="${cx(v)}" x2="${cx(v)}" y1="${cT - 4}" y2="${cH - cB}" stroke="var(--grid)"/><text x="${cx(v)}" y="${cH - 12}" text-anchor="middle" fill="var(--tick)" font-size="11">$${v}</text>`).join("")}
+      <line x1="${cx(close)}" x2="${cx(close)}" y1="${cT - 6}" y2="${cH - cB}" stroke="var(--ink)" stroke-dasharray="5 4" opacity="0.7"/>
+      <text x="${cx(close) + 6}" y="${cT + 4}" fill="var(--ink)" font-size="11" font-weight="600">${C.close_line_label}</text>
+      ${ST.rows.map((s, i) => {
+        const y = cT + i * rowH + rowH / 2;
+        const barW = cx(s.ps) - cx(dLo);
+        const col = s.ps >= C.green_at_or_above ? "var(--green)" : (s.ps < C.coral_below ? "var(--coral)" : "var(--blue)");
+        return `<g data-tip="${escAttr(`<strong>${s.name}</strong><br/>Equity: $${s.ps.toFixed(2)}/sh<br/>Total Spread: ${s.total_bps.toFixed(1)} bps`)}">
+          <text x="${cL - 12}" y="${y + 4}" text-anchor="end" fill="var(--ink)" font-size="11.5">${s.name}</text>
+          <rect class="svg-bar-h" style="--bd:${i * 60}ms" x="${cx(dLo)}" y="${y - 7}" width="${barW.toFixed(1)}" height="14" rx="4" fill="${col}" opacity="0.88"/>
+          <text x="${(cx(s.ps) + 8).toFixed(1)}" y="${y + 4}" fill="var(--ink)" font-size="11.5" font-weight="700">$${s.ps.toFixed(0)} <tspan fill="var(--tick)" font-weight="500">(${s.total_bps.toFixed(0)} bps)</tspan></text>
+        </g>`;
+      }).join("")}
+    </svg>`;
+    bindTips(wrap);
+  }
+
+  /* ---- Page 8: Interactive Belief Mixer ---- */
+  const sliderSuper = document.getElementById("sliderSuper");
+  const sliderDown = document.getElementById("sliderDown");
+
+  function setBelief(ps, pd) {
+    pSuper = Math.max(0, Math.min(100, Math.round(ps)));
+    pDown = Math.max(0, Math.min(100 - pSuper, Math.round(pd)));
+    sliderSuper.value = String(pSuper);
+    sliderDown.value = String(pDown);
+    renderBeliefMixer();
+  }
+
+  sliderSuper.addEventListener("input", () => {
+    const v = Number(sliderSuper.value);
+    pSuper = v;
+    if (pDown > 100 - v) { pDown = 100 - v; sliderDown.value = String(pDown); }
+    renderBeliefMixer();
+  });
+
+  sliderDown.addEventListener("input", () => {
+    const v = Number(sliderDown.value);
+    pDown = v;
+    if (pSuper > 100 - v) { pSuper = 100 - v; sliderSuper.value = String(pSuper); }
+    renderBeliefMixer();
+  });
+
+  document.querySelectorAll(".preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setBelief(Number(btn.getAttribute("data-ps")), Number(btn.getAttribute("data-pd")));
+    });
+  });
+
+  function renderBeliefMixer() {
+    const A = BM.anchors;
+    const DOWN = A.down, MID = A.mid, SUP = A.super;
+    const SP_DOWN = A.spread_down_bps, SP_MID = A.spread_mid_bps, SP_SUP = A.spread_super_bps;
+    const CLOSE = MARKET.close_price;
+    const AH = MARKET.after_hours_price;
+    const pm = 100 - pSuper - pDown;
+
+    const mixPrice = (pSuper / 100) * SUP + (pm / 100) * MID + (pDown / 100) * DOWN;
+    const mixSpread = (pSuper / 100) * SP_SUP + (pm / 100) * SP_MID + (pDown / 100) * SP_DOWN;
+    const vsClose = ((mixPrice - CLOSE) / CLOSE) * 100;
+    const vsAh = ((mixPrice - AH) / AH) * 100;
+
+    document.getElementById("lblSuper").textContent = pSuper + "%";
+    document.getElementById("lblDown").textContent = pDown + "%";
+    document.getElementById("lblMid").textContent = pm + "%";
+    document.getElementById("mixPrice").textContent = "$" + mixPrice.toFixed(2);
+    document.getElementById("mixFormula").textContent = `${pSuper}%×${A.formula_super_display} + ${pm}%×${A.formula_mid_display} + ${pDown}%×${A.formula_down_display}`;
+
+    const vcEl = document.getElementById("mixVsClose");
+    vcEl.textContent = `${signed1(vsClose)}${BM.vs_close_suffix || ""}`;
+    vcEl.style.color = vsClose >= 0 ? "var(--green)" : "var(--coral)";
+    document.getElementById("mixVsAh").textContent = fmt(BM.vs_ah_template, { pct: signed1(vsAh) });
+    document.getElementById("mixSpread").textContent = mixSpread.toFixed(1) + " bps";
+
+    // Panel A: 3-regime belief heatmap
+    const H = BM.heatmap;
+    const RN = H.regime_names || { super: "Up", mid: "Base", down: "Down" };
+    const bW = 510, bH = 420, bL = 72, bT = 62, bCell = 29;
+    const bRight = bL + 11 * bCell;
+    const bBottom = bT + 11 * bCell;
+    const bx = (s) => bL + (s / 10 + 0.5) * bCell;
+    const by = (d) => bBottom - (d / 10 + 0.5) * bCell;
+    const pClose = ((CLOSE - MID) / (SUP - MID)) * 100;
+    const pAh = ((AH - MID) / (SUP - MID)) * 100;
+    const sCloseEdge = ((CLOSE - DOWN) / (SUP - DOWN)) * 100;
+    const dCloseEdge = 100 - sCloseEdge;
+    const sAhEdge = ((AH - DOWN) / (SUP - DOWN)) * 100;
+    const dAhEdge = 100 - sAhEdge;
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+
+    let cellsSvg = "";
+    for (let i = 0; i <= 10; i++) {
+      for (let j = 0; j <= 10; j++) {
+        const s = i * 10, d = j * 10;
+        const x = bL + i * bCell;
+        const y = bBottom - (j + 1) * bCell;
+        if (s + d > 100) {
+          cellsSvg += `<rect x="${x}" y="${y}" width="${bCell}" height="${bCell}" fill="var(--heat-empty)"/>`;
+        } else {
+          const m = 100 - s - d;
+          const v = (s / 100) * SUP + (m / 100) * MID + (d / 100) * DOWN;
+          const t = Math.max(0, Math.min(1, (v - DOWN) / (SUP - DOWN)));
+          const seqIdx = Math.min(6, Math.floor(t * 7));
+          const textFill = isLight ? (seqIdx >= 4 ? "#ffffff" : "#0f172a") : "#f8fafc";
+          const tip = `<strong>Click to select (${s}% ${RN.super} / ${m}% ${RN.mid} / ${d}% ${RN.down})</strong><br/>Implied: $${v.toFixed(0)}/sh`;
+          cellsSvg += `<g class="heat-cell" data-s="${s}" data-d="${d}" data-tip="${escAttr(tip)}" style="cursor:pointer">
+            <rect x="${x + 0.5}" y="${y + 0.5}" width="${bCell - 1}" height="${bCell - 1}" fill="var(--seq-${seqIdx})"/>
+            <text x="${x + bCell / 2}" y="${y + bCell / 2 + 3.5}" text-anchor="middle" fill="${textFill}" font-size="9.2" font-weight="600">${Math.round(v)}</text>
+          </g>`;
+        }
+      }
+    }
+
+    const hmWrap = document.getElementById("heatmapWrap");
+    hmWrap.innerHTML = `<svg viewBox="0 0 ${bW} ${bH}" role="img" aria-label="Three-regime belief heatmap">
+      <text x="${bL}" y="18" fill="var(--ink)" font-size="13" font-weight="700">${H.title}</text>
+      <text x="${bL}" y="34" fill="var(--sub)" font-size="11">${H.subtitle}</text>
+      <line x1="${bL}" x2="${bL + 22}" y1="49" y2="49" stroke="var(--ink)" stroke-width="3"/><text x="${bL + 28}" y="53" fill="var(--ink)" font-size="11">${H.close_legend}</text>
+      <line x1="${bL + 132}" x2="${bL + 154}" y1="49" y2="49" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="5 4"/><text x="${bL + 160}" y="53" fill="var(--sub)" font-size="11">${H.ah_legend}</text>
+      ${cellsSvg}
+      <line x1="${bx(pClose).toFixed(1)}" y1="${by(0).toFixed(1)}" x2="${bx(sCloseEdge).toFixed(1)}" y2="${by(dCloseEdge).toFixed(1)}" stroke="var(--ink)" stroke-width="3"/>
+      <line x1="${bx(pAh).toFixed(1)}" y1="${by(0).toFixed(1)}" x2="${bx(sAhEdge).toFixed(1)}" y2="${by(dAhEdge).toFixed(1)}" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="5 4"/>
+      <circle cx="${bx(pSuper).toFixed(1)}" cy="${by(pDown).toFixed(1)}" r="7" fill="var(--yellow)" stroke="var(--ink)" stroke-width="2.2"/>
+      <line x1="${bL}" x2="${bRight}" y1="${bBottom}" y2="${bBottom}" stroke="var(--axis)"/>
+      <line x1="${bL}" x2="${bL}" y1="${bT}" y2="${bBottom}" stroke="var(--axis)"/>
+      ${[0, 20, 40, 60, 80, 100].map((s) => `<text x="${bx(s).toFixed(1)}" y="${bBottom + 15}" text-anchor="middle" fill="var(--tick)" font-size="10.5">${s}%</text>`).join("")}
+      ${[0, 20, 40, 60, 80, 100].map((d) => `<text x="${bL - 8}" y="${(by(d) + 4).toFixed(1)}" text-anchor="end" fill="var(--tick)" font-size="10.5">${d}%</text>`).join("")}
+      <text x="${(bL + bRight) / 2}" y="${bBottom + 33}" text-anchor="middle" fill="var(--sub)" font-size="11">${H.x_axis}</text>
+      <text transform="translate(22 ${(bT + bBottom) / 2}) rotate(-90)" text-anchor="middle" fill="var(--sub)" font-size="11">${H.y_axis}</text>
+    </svg>`;
+
+    hmWrap.querySelectorAll(".heat-cell").forEach((cell) => {
+      cell.addEventListener("click", () => {
+        setBelief(Number(cell.getAttribute("data-s")), Number(cell.getAttribute("data-d")));
+      });
+    });
+    bindTips(hmWrap);
+
+    // Panel C: Full scenario valuation range
+    const P = BM.panel_c;
+    const cW = 1040, cH = 340, cL = 235, cR = 95, cT = 56, cB = 40;
+    const [pLo, pHi] = P.domain;
+    const cx = (v) => cL + ((v - pLo) / (pHi - pLo)) * (cW - cL - cR);
+    const rangeRows = P.rows;
+    const rowH = (cH - cT - cB) / rangeRows.length;
+    const pcWrap = document.getElementById("panelCWrap");
+    pcWrap.innerHTML = `<svg viewBox="0 0 ${cW} ${cH}" role="img" aria-label="Panel C full scenario valuation range">
+      <text x="${cL}" y="20" fill="var(--ink)" font-size="13.5" font-weight="700">${P.title}</text>
+      <text x="${cL}" y="37" fill="var(--sub)" font-size="11.5">${fmt(P.subtitle_template, { mix: mixPrice.toFixed(0) })}</text>
+      ${P.ticks.map((v) => `<line x1="${cx(v)}" x2="${cx(v)}" y1="${cT - 6}" y2="${cH - cB}" stroke="var(--grid)"/><text x="${cx(v)}" y="${cH - cB + 18}" text-anchor="middle" fill="var(--tick)" font-size="11">$${v}</text>`).join("")}
+      ${rangeRows.map((r, i) => {
+        const y = cT + i * rowH + rowH / 2;
+        if (r.kind === "range") {
+          return `<g>
+            <text x="${cL - 12}" y="${y + 4}" text-anchor="end" fill="var(--ink)" font-size="11.5">${r.label}</text>
+            <rect x="${cx(r.low).toFixed(1)}" y="${y - 7}" width="${(cx(r.high) - cx(r.low)).toFixed(1)}" height="14" rx="4" fill="var(--blue)" opacity="0.35"/>
+            <line x1="${cx(r.median).toFixed(1)}" x2="${cx(r.median).toFixed(1)}" y1="${y - 10}" y2="${y + 10}" stroke="var(--blue)" stroke-width="3"/>
+            <text x="${(cx(r.low) - 6).toFixed(1)}" y="${y + 4}" text-anchor="end" fill="var(--sub)" font-size="11">${r.low_label}</text>
+            <text x="${(cx(r.high) + 6).toFixed(1)}" y="${y + 4}" fill="var(--sub)" font-size="11">${r.high_label}</text>
+          </g>`;
+        }
+        const barW = cx(r.value) - cx(pLo);
+        return `<g>
+          <text x="${cL - 12}" y="${y + 4}" text-anchor="end" fill="var(--ink)" font-size="11.5">${r.label}</text>
+          <rect x="${cx(pLo).toFixed(1)}" y="${y - (r.kind === "market" ? 3 : 5)}" width="${barW.toFixed(1)}" height="${r.kind === "market" ? 6 : 10}" rx="4" fill="${r.kind === "market" ? "var(--neutral-bar)" : "var(--blue)"}" opacity="${r.kind === "market" ? 0.85 : 0.9}"/>
+          <text x="${(cx(r.value) + 8).toFixed(1)}" y="${y + 4}" fill="var(--ink)" font-size="11.5" font-weight="600">$${r.value.toFixed(0)}</text>
+        </g>`;
+      }).join("")}
+      <line x1="${cx(CLOSE).toFixed(1)}" x2="${cx(CLOSE).toFixed(1)}" y1="${cT - 6}" y2="${cH - cB}" stroke="var(--ink)" stroke-dasharray="5 4" opacity="0.65"/>
+      <line x1="${cx(AH).toFixed(1)}" x2="${cx(AH).toFixed(1)}" y1="${cT - 6}" y2="${cH - cB}" stroke="var(--tick)" stroke-dasharray="2 4"/>
+      <line x1="${cx(mixPrice).toFixed(1)}" x2="${cx(mixPrice).toFixed(1)}" y1="${cT - 8}" y2="${cH - cB}" stroke="var(--yellow)" stroke-width="2.5"/>
+      <text x="${(cx(CLOSE) + 6).toFixed(1)}" y="${cT - 10}" fill="var(--ink)" font-size="10.5">${P.close_label}</text>
+      <text x="${(cx(AH) - 6).toFixed(1)}" y="${cT - 10}" text-anchor="end" fill="var(--sub)" font-size="10.5">${P.ah_label}</text>
+    </svg>`;
+  }
+
+  /* ---- Initial Boot ---- */
+  pageCounter.textContent = fmt(UI.page_counter_template || "{n} / {total}", { n: 1, total: CHAPTERS.length });
+  pageName.textContent = CHAPTERS[0];
+  renderPage1Segments();
+  renderHistory();
+  renderCreditPage();
+  renderValuationPage();
+  renderStressPage();
+  renderBeliefMixer();
+  prevBtn.disabled = true;
+  runCountUps(document.getElementById("page-0"));
+})();
+</script>
+</body>
+</html>

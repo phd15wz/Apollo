@@ -144,6 +144,21 @@ class TestFredCacheAndEndToEnd(unittest.TestCase):
             self.assertEqual(len(hits), 3)  # served from cache
             self.assertAlmostEqual(res2["treasury_curve"]["10.0"], 0.044, places=12)
 
+            # Live failure on refresh falls back to cached FRED with explicit warning
+            def failing_fetcher(url: str, headers: dict, timeout: float) -> bytes:
+                raise TimeoutError("simulated timeout")
+
+            fail_client = FredCreditClient(api_key="", fetcher=failing_fetcher, min_interval_sec=0.0, max_retries=0)
+            res3 = fetch_and_summarize(
+                client=fail_client,
+                cache=cache,
+                series_ids=sids,
+                refresh=True,
+                fallback_to_cache=True,
+            )
+            self.assertAlmostEqual(res3["treasury_curve"]["10.0"], 0.044, places=12)
+            self.assertEqual(len(res3["warnings"]), 3)
+
 
 if __name__ == "__main__":
     unittest.main()

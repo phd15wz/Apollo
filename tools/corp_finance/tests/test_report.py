@@ -289,6 +289,48 @@ class TestAnalysisReportPayload(unittest.TestCase):
             places=8,
         )
 
+    def test_two_tier_subordination_and_dilution_overhang(self) -> None:
+        from tools.corp_finance.report import (
+            compute_dilution_adjusted_anchors,
+            solve_two_tier_subordination,
+        )
+
+        # Exact value additivity when maturities & coupons match
+        sub_eq = solve_two_tier_subordination(
+            V_b=73.0,
+            sigma_v=0.48,
+            senior_debt_b=33.5,
+            junior_debt_b=14.0,
+            senior_coupon=0.0875,
+            junior_coupon=0.0875,
+            w_mat_senior=3.4,
+            w_mat_junior=3.4,
+            rf=0.045,
+            delta_firm=0.05,
+            tax_rate=0.15,
+        )
+        self.assertFalse(sub_eq["in_default"])
+        self.assertAlmostEqual(
+            sub_eq["senior_debt_val_b"] + sub_eq["junior_debt_val_b"],
+            sub_eq["consolidated_debt_val_b"],
+            places=2,
+        )
+        self.assertGreater(sub_eq["junior_spread_bps"], sub_eq["consolidated_spread_bps"])
+        self.assertGreater(sub_eq["consolidated_spread_bps"], sub_eq["senior_spread_bps"])
+        self.assertGreater(sub_eq["subordination_wedge_bps"], 0.0)
+
+        # State-contingent dilution overhang reduces upper anchor more than lower
+        payload = _micron_fixture_payload()
+        dil = compute_dilution_adjusted_anchors(
+            payload["executive"]["belief_space"]["anchors"],
+            shares_basic_b=1.146,
+            antidilutive_shares_b=0.200,
+            close_price_ps=859.81,
+        )
+        self.assertEqual(dil["haircuts"]["lower"]["haircut_pct"], 0.0)
+        self.assertLess(dil["haircuts"]["upper"]["haircut_pct"], dil["haircuts"]["base"]["haircut_pct"])
+        self.assertGreater(dil["implied_upper_pct_diluted"], payload["executive"]["belief_space"]["two_regime"]["p_implied_upper_pct_close"])
+
 
 if __name__ == "__main__":
     unittest.main()

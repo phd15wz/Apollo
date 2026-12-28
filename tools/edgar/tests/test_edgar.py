@@ -415,6 +415,56 @@ class TestEdgarXbrl(unittest.TestCase):
         self.assertEqual(derived["free_cash_flow"], -400_000_000.0)
         self.assertAlmostEqual(derived["effective_tax_rate"], 0.16, places=12)
 
+    def test_newer_combined_debt_beats_stale_st_lt_and_ytd_differencing(self) -> None:
+        from tools.edgar.xbrl import check_snapshot_alignment
+
+        facts = {
+            "cik": "0001769628",
+            "entityName": "Test Infra Corp",
+            "facts": {
+                "us-gaap": {
+                    "Revenues": {
+                        "units": {
+                            "USD": [
+                                {"form": "10-Q", "start": "2026-07-01", "end": "2026-09-30", "filed": "2026-11-12", "val": 3.66e9, "fy": 2026, "fp": "Q3", "accn": "a3"},
+                            ]
+                        }
+                    },
+                    "LongTermDebtCurrent": {
+                        "units": {"USD": [{"form": "10-Q", "end": "2026-03-31", "filed": "2026-05-08", "val": 7.5e9, "fy": 2026, "fp": "Q1", "accn": "a1"}]}
+                    },
+                    "LongTermDebtNoncurrent": {
+                        "units": {"USD": [{"form": "10-Q", "end": "2026-03-31", "filed": "2026-05-08", "val": 17.3e9, "fy": 2026, "fp": "Q1", "accn": "a1"}]}
+                    },
+                    "DebtInstrumentCarryingAmount": {
+                        "units": {"USD": [{"form": "10-Q", "end": "2026-09-30", "filed": "2026-11-12", "val": 47.5e9, "fy": 2026, "fp": "Q3", "accn": "a3"}]}
+                    },
+                    "NetCashProvidedByUsedInOperatingActivities": {
+                        "units": {
+                            "USD": [
+                                {"form": "10-Q", "start": "2026-01-01", "end": "2026-03-31", "filed": "2026-05-08", "val": 3.0e9, "fy": 2026, "fp": "Q1", "accn": "a1"},
+                                {"form": "10-Q", "start": "2026-01-01", "end": "2026-06-30", "filed": "2026-08-10", "val": 4.2e9, "fy": 2026, "fp": "Q2", "accn": "a2"},
+                                {"form": "10-Q", "start": "2026-01-01", "end": "2026-09-30", "filed": "2026-11-12", "val": 5.6e9, "fy": 2026, "fp": "Q3", "accn": "a3"},
+                            ]
+                        }
+                    },
+                }
+            },
+        }
+        series = extract_financials(facts, frequency="quarterly")
+        snap = latest_snapshot(series)
+        derived = compute_derived_summary(snap)
+        # Q3 DebtInstrumentCarryingAmount (47.5B) must beat stale Q1 ST+LT (24.8B)
+        self.assertEqual(derived["total_debt"], 47.5e9)
+        # Alignment check flags stale short_term_debt / long_term_debt vs Q3 revenue
+        warns = check_snapshot_alignment(snap)
+        self.assertTrue(any("short_term_debt" in w for w in warns))
+        # YTD differencing recovers standalone Q1=3.0B, Q2=1.2B, Q3=1.4B
+        ocf = series["operating_cash_flow"]
+        self.assertEqual([p.end_date for p in ocf], ["2026-03-31", "2026-06-30", "2026-09-30"])
+        self.assertAlmostEqual(ocf[1].value, 1.2e9, places=2)
+        self.assertAlmostEqual(ocf[2].value, 1.4e9, places=2)
+
 
 class TestEdgarCacheAndEndToEnd(unittest.TestCase):
     def test_refuses_package_directory(self) -> None:
