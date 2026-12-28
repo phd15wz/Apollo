@@ -9,7 +9,7 @@ flowchart LR
     A["1. Data Pull & Freshness Audit\n(edgar + market_data + fred_credit)"] --> B["2. Footnote & Debt Architecture\n(SPVs, maturity wall, leases, RPO, dilution)"]
     B --> C["3. Analyst Alignment Gate\n(Confirm 3 regimes + 3 signposts)"]
     C --> D["4. Dual-View Engine\n(View A ER05 MLE + View B KP14 DCF\n+ LT96/CK09/DH21/HM12)"]
-    D --> E["5. Hard Quality Gates\n(V1-V15 + V13 bound + 8/8 HTML checks)"]
+    D --> E["5. Hard Quality Gates\n(V1-V15 + V13 bound + 6 base + forbid HTML checks)"]
     E --> F["6. Deliverables\n(firm_profile.json, payload.json,\nreport.md, exhibition.html)"]
 ```
 
@@ -49,7 +49,7 @@ Automation enforces clean math, provenance, and chart rendering, **not** economi
 ### Stage 5 — Hard Quality Gates (Zero-Exception Ship Criteria)
 An agent must **not** deliver final outputs until all gates pass:
 1. **Payload Invariants (`V1`–`V15`):** `payload["audit"]["validation"]["passed"] == True` (`15/15`), including `V13` (`hit_bound == False`), `V10` (descending credit ladder), `V12` (spread identities), and `V14` (L1–L5 + 3 canonical signpost categories).
-2. **Offline HTML Exhibition (`verify_exhibition_html()`):** **8/8** checks passed:
+2. **Offline HTML Exhibition (`verify_exhibition_html()`):** **All 6 base checks + every `--forbid` check** passed (total checks = `6 + len(forbid)`):
    - `node --check` inline script syntax OK (when Node.js is installed)
    - All 8 pages present (`data-page="0"`..`"7"`)
    - Data placeholder injected

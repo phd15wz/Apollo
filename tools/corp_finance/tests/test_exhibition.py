@@ -260,6 +260,50 @@ class TestExhibitionWorkflow(unittest.TestCase):
         self.assertIsNotNone(res["subordination"])
         self.assertIsNotNone(res["dilution"])
 
+    def test_editorial_overrides_customizes_copy_without_clobbering_math(self) -> None:
+        payload = _micron_fixture_payload()
+        base_pkt = payload_to_exhibition_packet(payload)
+        orig_mid = base_pkt["belief_mixer"]["anchors"]["mid"]
+
+        overrides = {
+            "puzzle": {
+                "title": "Custom Plain-English Hook",
+                "lead_html": "<strong>Custom opening narrative.</strong>",
+            },
+            "historical": {
+                "title": "From Bust to Breakout",
+            },
+            "determinants": {
+                "cards": [
+                    {
+                        "value": "48.2% σV",
+                        "sub": "ER05 structural asset volatility",
+                        "visual": {"type": "bar_caption", "width_pct": 88, "color": "var(--coral)", "left": "Asset Vol", "right": "48.2%"},
+                    }
+                ],
+                "flow": {
+                    "engines": [{"metric": "48.2% σV"}],
+                },
+            },
+            # Attempted quantitative override must be ignored
+            "belief_mixer": {
+                "title": "Your Belief, Your Valuation",
+                "anchors": {"mid": 999999.0},
+            },
+        }
+        ed_pkt = payload_to_exhibition_packet(payload, editorial_overrides=overrides)
+        self.assertEqual(ed_pkt["puzzle"]["title"], "Custom Plain-English Hook")
+        self.assertEqual(ed_pkt["puzzle"]["lead_html"], "<strong>Custom opening narrative.</strong>")
+        self.assertEqual(ed_pkt["historical"]["title"], "From Bust to Breakout")
+        self.assertEqual(ed_pkt["determinants"]["cards"][0]["value"], "48.2% σV")
+        self.assertEqual(ed_pkt["determinants"]["cards"][0]["visual"]["width_pct"], 88)
+        self.assertEqual(ed_pkt["determinants"]["flow"]["engines"][0]["metric"], "48.2% σV")
+        self.assertEqual(ed_pkt["belief_mixer"]["title"], "Your Belief, Your Valuation")
+        # Quantitative anchor untouched
+        self.assertEqual(ed_pkt["belief_mixer"]["anchors"]["mid"], orig_mid)
+        ok, checks = verify_exhibition_html(build_exhibition_html(ed_pkt), require_node=False)
+        self.assertTrue(ok, f"Checks failed: {[c for c in checks if not c[1]]}")
+
 
 if __name__ == "__main__":
     unittest.main()
