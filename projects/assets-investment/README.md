@@ -45,3 +45,4 @@ projects/assets-investment/<year-authors-short-name>/
 | Folder | Citation | Status | Notes |
 | :--- | :--- | :--- | :--- |
 | `1994-dixit-pindyck-investment-uncertainty/` | Dixit & Pindyck (1994), *Investment under Uncertainty*, Princeton Univ. Press | Replicated | Ch. 2, 5, 6, 7, 8, 10, 11 & 12 models, Tables 5.1/7.1/8.1/10.1/10.2/10.4/12.2, zero-dep Python stdlib; printed errata documented |
+| `1969-merton-lifetime-portfolio/` | Merton (1969), *Lifetime Portfolio Selection under Uncertainty: The Continuous-Time Case*, *REStat* 51(3) | Replicated | Finite/infinite CRRA, Bernoulli ODE (23), Figs. 1–2, Hicks–Slutsky, $m$-asset & CARA closed forms, zero-dep stdlib; errata E1–E9 documented |
