@@ -297,3 +297,51 @@ def build_scenario_strip(
         )
     market_rows.sort(key=lambda r: r["equity_ps_diluted"])
     return model_rows + market_rows
+
+
+def compute_dilution_adjusted_anchors(
+    anchors: Dict[str, Dict[str, Any]],
+    *,
+    shares_basic_b: float,
+    antidilutive_shares_b: float,
+    close_price_ps: float,
+    participation_by_regime: Optional[Dict[str, float]] = None,
+) -> Dict[str, Any]:
+    """Compute state-contingent dilution-adjusted per-share anchors and implied belief.
+
+    For loss-making growth issuers whose GAAP diluted EPS excludes anti-dilutive
+    options, RSUs, and convertibles, applies regime-contingent participation
+    (default: ``lower=0.0``, ``base=0.5``, ``upper=1.0``) to show how much
+    equity upside is absorbed by the dilution overhang.
+    """
+    if shares_basic_b <= 0.0:
+        raise ValueError("shares_basic_b must be strictly positive.")
+    if antidilutive_shares_b < 0.0:
+        raise ValueError("antidilutive_shares_b must be non-negative.")
+
+    part = participation_by_regime or {"lower": 0.0, "base": 0.5, "upper": 1.0}
+    adj_anchors: Dict[str, Dict[str, Any]] = {}
+    haircuts: Dict[str, Dict[str, float]] = {}
+    for key in ("lower", "base", "upper"):
+        src = anchors[key]
+        p_frac = max(0.0, min(1.0, float(part.get(key, 0.0))))
+        eff_shares = shares_basic_b + antidilutive_shares_b * p_frac
+        eq_b = float(src["equity_b"])
+        ps_orig = float(src["equity_ps_diluted"])
+        ps_adj = round(eq_b / eff_shares, 2)
+        adj_anchors[key] = dict(src, equity_ps_diluted=ps_adj, effective_shares_b=round(eff_shares, 4))
+        haircuts[key] = {
+            "effective_shares_b": round(eff_shares, 4),
+            "haircut_ps": round(ps_adj - ps_orig, 2),
+            "haircut_pct": round(((ps_adj / ps_orig) - 1.0) * 100.0, 1) if ps_orig > 0 else 0.0,
+        }
+
+    imp_adj = compute_implied_probability(adj_anchors, close_price_ps=close_price_ps)
+    return {
+        "shares_basic_b": round(shares_basic_b, 4),
+        "antidilutive_shares_b": round(antidilutive_shares_b, 4),
+        "max_dilution_pct": round((antidilutive_shares_b / shares_basic_b) * 100.0, 1),
+        "anchors_diluted": adj_anchors,
+        "haircuts": haircuts,
+        "implied_upper_pct_diluted": round(float(imp_adj["p_implied_upper_pct_close"]), 2),
+    }

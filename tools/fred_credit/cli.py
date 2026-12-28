@@ -13,8 +13,15 @@ from typing import Any, Dict, List, Optional, Sequence
 
 from .analytics import build_treasury_curve, summarize_credit_regime
 from .cache import FredCreditCache
-from .client import FredCreditClient, Observation, utc_now_iso
+from .client import FredCreditClient, FredCreditError, Observation, utc_now_iso
 from .series import ALL_SERIES, DEFAULT_OBSERVATION_START
+
+_YAHOO_MACRO_FALLBACK_MAP = {
+    "DGS5": "^FVX",
+    "DGS10": "^TNX",
+    "DGS30": "^TYX",
+    "VIXCLS": "^VIX",
+}
 
 
 def fetch_and_summarize(
@@ -25,28 +32,76 @@ def fetch_and_summarize(
     observation_start: str = DEFAULT_OBSERVATION_START,
     as_of: Optional[str] = None,
     refresh: bool = False,
+    fallback_to_cache: bool = True,
+    yahoo_fallback: bool = False,
 ) -> Dict[str, Any]:
-    """Fetch (or load from cache) FRED series and return curve + credit summary."""
+    """Fetch (or load from cache) FRED series and return curve + credit summary.
+
+    When ``fallback_to_cache=True`` and a live FRED request fails (e.g. timeout),
+    any previously cached FRED series is reused with a warning. When
+    ``yahoo_fallback=True`` and no cached FRED data exists for Treasury/VIX
+    series (``DGS5``, ``DGS10``, ``DGS30``, ``VIXCLS``), falls back to
+    ``tools.market_data`` Yahoo quotes and downgrades provenance to Grade B.
+    """
     series_map: Dict[str, List[Observation]] = {}
+    warnings_out: List[str] = []
+    grade = "A"
+    status = "official"
+
     for sid in series_ids:
-        cached = None if refresh else cache.load_series(sid)
-        if cached is None:
+        cached_existing = cache.load_series(sid)
+        cached = None if refresh else cached_existing
+        if cached is not None:
+            series_map[sid] = cached
+            continue
+        try:
             obs = client.fetch_series(sid, observation_start=observation_start)
             cache.save_series(sid, obs)
             series_map[sid] = obs
-        else:
-            series_map[sid] = cached
+        except FredCreditError as exc:
+            if fallback_to_cache and cached_existing:
+                last_dt = cached_existing[-1].obs_date
+                warnings_out.append(
+                    f"{sid}: live FRED failed ({exc}); fell back to cached FRED (last {last_dt})"
+                )
+                series_map[sid] = cached_existing
+            elif yahoo_fallback and sid in _YAHOO_MACRO_FALLBACK_MAP:
+                from tools.market_data.client import YahooMarketClient
+
+                yticker = _YAHOO_MACRO_FALLBACK_MAP[sid]
+                hist = YahooMarketClient().fetch_chart(yticker, range_str="1mo")
+                obs_fb = [
+                    Observation(
+                        series_id=sid,
+                        obs_date=b.trade_date,
+                        value=float(b.close),
+                        source_url=hist.source_url,
+                        retrieved_at=hist.retrieved_at,
+                        grade="B",
+                        status="secondary-confirmed",
+                    )
+                    for b in hist.bars
+                ]
+                series_map[sid] = obs_fb
+                grade = "B"
+                status = "secondary-confirmed"
+                warnings_out.append(
+                    f"{sid}: live FRED failed; fell back to Yahoo {yticker} (Grade B)"
+                )
+            else:
+                raise
 
     curve = build_treasury_curve(series_map, as_of=as_of)
     regime = summarize_credit_regime(series_map, as_of=as_of)
     return {
         "retrieved_at": utc_now_iso(),
         "as_of": as_of,
-        "grade": "A",
-        "status": "official",
+        "grade": grade,
+        "status": status,
         "treasury_curve": {str(k): v for k, v in curve.items()},
         "credit_regime": regime,
         "series_counts": {sid: len(obs) for sid, obs in series_map.items()},
+        "warnings": warnings_out,
     }
 
 

@@ -13,6 +13,7 @@ from .client import (
 from .xbrl import (
     METRIC_SPECS,
     FactPoint,
+    check_snapshot_alignment,
     compute_derived_summary,
     extract_financials,
     extract_metric_series,
@@ -28,6 +29,7 @@ __all__ = [
     "METRIC_SPECS",
     "MissingSecUserAgent",
     "TickerNotFound",
+    "check_snapshot_alignment",
     "compute_derived_summary",
     "extract_financials",
     "extract_metric_series",

@@ -1,0 +1,178 @@
+{
+  "metadata": {
+    "ticker": "TICKER",
+    "entity_name": "Company Name, Inc.",
+    "cik": "0000000000",
+    "as_of": "2026-12-31T16:00:00-05:00",
+    "price_session": "close",
+    "fiscal_period": "Q3 FY26",
+    "next_catalyst": {
+      "label": "Q4 / FY26 Earnings Release",
+      "date": "2027-02-28",
+      "source": "Company IR"
+    },
+    "sources": [
+      {"name": "SEC EDGAR XBRL", "grade": "A"},
+      {"name": "Yahoo Finance v8", "grade": "B"},
+      {"name": "FRED / TRACE Credit Spreads", "grade": "B"}
+    ],
+    "overall_grade": "B",
+    "staleness_warnings": [],
+    "scope": "research_only"
+  },
+  "market": {
+    "close_price_ps": 100.0,
+    "after_hours_price_ps": null,
+    "shares_basic_b": 1.0,
+    "shares_diluted_b": 1.0,
+    "antidilutive_shares_b": 0.0,
+    "sigma_v": 0.35,
+    "live_primary_spread_bps": 200.0
+  },
+  "balance_sheet": {
+    "debt_par_b": 20.0,
+    "cash_b": 5.0,
+    "coupon_rate": 0.06,
+    "w_mat": 5.0,
+    "rf_matched": 0.045,
+    "rf_5y": 0.045,
+    "rf_10y": 0.048,
+    "delta_firm": 0.03,
+    "tax_rate": 0.20
+  },
+  "kp_rates": {
+    "gamma_x": 0.06,
+    "gamma_z": -0.025,
+    "beta_x_aip": 1.0,
+    "beta_x_growth": 1.2,
+    "beta_z_growth": 1.2
+  },
+  "subordination": {
+    "senior_debt_b": 12.0,
+    "junior_debt_b": 8.0,
+    "senior_coupon": 0.055,
+    "junior_coupon": 0.068,
+    "w_mat_senior": 4.0,
+    "w_mat_junior": 6.5,
+    "apr_violation_share": 0.0
+  },
+  "broad_obligations": {
+    "scenario_name": "broad_obligations_counterfactual",
+    "quasi_debt_b": 5.0,
+    "coupon_rate": 0.065,
+    "w_mat": 5.5
+  },
+  "fiscal_labels": ["FY27E", "FY28E", "FY29E", "FY30E", "FY31E"],
+  "regimes": {
+    "lower": {
+      "label": "downcycle_bear",
+      "base_revenue": 20.0,
+      "revenue_growth": [0.05, 0.04, 0.04, 0.03, 0.03],
+      "ebit_margin": [0.14, 0.14, 0.15, 0.15, 0.16],
+      "da_pct_rev": [0.10, 0.10, 0.09, 0.09, 0.08],
+      "capex_pct_rev": [0.12, 0.11, 0.10, 0.09, 0.09],
+      "delta_nwc_pct_rev": [0.01, 0.01, 0.01, 0.01, 0.01],
+      "g_inf": 0.025,
+      "roic_inf": 0.12,
+      "sigma_shift": 0.08,
+      "macro_regime": "stress"
+    },
+    "base": {
+      "label": "normalized_base",
+      "base_revenue": 20.0,
+      "revenue_growth": [0.12, 0.10, 0.09, 0.08, 0.06],
+      "ebit_margin": [0.18, 0.19, 0.20, 0.21, 0.22],
+      "da_pct_rev": [0.10, 0.09, 0.09, 0.08, 0.08],
+      "capex_pct_rev": [0.14, 0.12, 0.11, 0.10, 0.09],
+      "delta_nwc_pct_rev": [0.01, 0.01, 0.01, 0.01, 0.01],
+      "g_inf": 0.035,
+      "roic_inf": 0.16,
+      "sigma_shift": 0.0,
+      "macro_regime": "expansion"
+    },
+    "upper": {
+      "label": "upside_bull",
+      "base_revenue": 20.0,
+      "revenue_growth": [0.18, 0.16, 0.14, 0.11, 0.09],
+      "ebit_margin": [0.22, 0.24, 0.25, 0.26, 0.27],
+      "da_pct_rev": [0.09, 0.09, 0.08, 0.08, 0.07],
+      "capex_pct_rev": [0.14, 0.12, 0.10, 0.09, 0.08],
+      "delta_nwc_pct_rev": [0.01, 0.01, 0.01, 0.01, 0.01],
+      "g_inf": 0.04,
+      "roic_inf": 0.20,
+      "sigma_shift": -0.05,
+      "macro_regime": "expansion"
+    }
+  },
+  "extra_stresses": [
+    {
+      "scenario": "rates_plus_100bp_vol_spike",
+      "primitive_shock": "+100bp rf, +10% vol, -15% EV",
+      "ev_mult": 0.85,
+      "sigma_shift": 0.10,
+      "rf_shift": 0.01,
+      "macro_regime": "stress"
+    }
+  ],
+  "primitive": {
+    "name": "core_operating_regime",
+    "description": "Primary economic primitive governing long-run ROIC and credit coverage",
+    "regime_labels": {
+      "upper": "Upside Bull",
+      "base": "Normalized Base",
+      "lower": "Downcycle Bear"
+    },
+    "observable_evidence": [
+      {"item": "Latest Quarter Revenue", "value": "$5.0B", "source": "SEC 10-Q", "as_of": "2026-09-30"}
+    ]
+  },
+  "market_puzzle": "Concise 2-sentence statement of the tension between live equity pricing, bond spreads, and disclosed fundamentals.",
+  "credit_ladder_rows": [
+    {"label": "Live Benchmark Senior Notes (G-spread)", "spread_bps": 200.0, "category": "live_bond", "source": "TRACE", "as_of": "2026-12-31"},
+    {"label": "ICE BofA US BBB OAS", "spread_bps": 121.0, "category": "benchmark", "source": "FRED BAMLC0A4CBBB", "as_of": "2026-12-31"},
+    {"label": "ICE BofA US IG OAS", "spread_bps": 97.0, "category": "benchmark", "source": "FRED BAMLC0A0CM", "as_of": "2026-12-31"}
+  ],
+  "signposts": [
+    {
+      "id": "SP1",
+      "category": "earnings_margin_durability",
+      "metric": "Next-Quarter Revenue & Operating Margin",
+      "observation_date": "2027-02-28",
+      "set_on": "2026-12-31",
+      "source": "Form 10-K / 8-K",
+      "baseline": {"value": 5.0, "unit": "$B"},
+      "upper_trigger": {"operator": ">=", "value": 5.4, "unit": "$B", "belief_shift": "toward_upper"},
+      "lower_trigger": {"operator": "<", "value": 4.6, "unit": "$B", "belief_shift": "toward_lower"}
+    },
+    {
+      "id": "SP2",
+      "category": "demand_prepayment_durability",
+      "metric": "Backlog / RPO & Customer Prepayments",
+      "observation_date": "2027-02-28",
+      "set_on": "2026-12-31",
+      "source": "Form 10-K",
+      "baseline": {"value": 40.0, "unit": "$B"},
+      "upper_trigger": {"operator": ">=", "value": 45.0, "unit": "$B", "belief_shift": "toward_upper"},
+      "lower_trigger": {"operator": "<", "value": 35.0, "unit": "$B", "belief_shift": "toward_lower"}
+    },
+    {
+      "id": "SP3",
+      "category": "capital_allocation_liquidity_guardrail",
+      "metric": "Net Leverage & CapEx-to-Revenue Intensity",
+      "observation_date": "2027-02-28",
+      "set_on": "2026-12-31",
+      "source": "Form 10-K",
+      "baseline": {"value": 14.0, "unit": "% CapEx/Rev"},
+      "upper_trigger": {"operator": "<=", "value": 12.0, "unit": "% CapEx/Rev", "belief_shift": "toward_upper"},
+      "lower_trigger": {"operator": ">", "value": 18.0, "unit": "% CapEx/Rev", "belief_shift": "toward_lower"}
+    }
+  ],
+  "limitations": {
+    "L1": "Cyclical mean reversion of margins and terminal ROIC.",
+    "L2": "Cash fungibility, SPV ring-fencing, and bond liquidity premia.",
+    "L3": "Irreversible CapEx and multi-quarter buildout lags.",
+    "L4": "State-dependent asset volatility and refinancing convexity.",
+    "L5": "Quasi-debt obligations (leases, purchase commitments) and equity dilution overhang."
+  },
+  "mc_sims": 500
+}

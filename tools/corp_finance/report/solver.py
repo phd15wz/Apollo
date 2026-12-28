@@ -326,3 +326,123 @@ def run_primitive_stress_matrix(
             )
         )
     return rows
+
+
+def solve_two_tier_subordination(
+    *,
+    V_b: float,
+    sigma_v: float,
+    senior_debt_b: float,
+    junior_debt_b: float,
+    senior_coupon: float,
+    junior_coupon: float,
+    w_mat_senior: float,
+    w_mat_junior: float,
+    rf: float,
+    delta_firm: float,
+    tax_rate: float,
+    bankruptcy_loss: float = 0.20,
+    apr_violation_share: float = 0.0,
+    lt_mod: Any = None,
+) -> Dict[str, Any]:
+    """2-tier Hackbarth & Mauer (2012) absolute-priority subordination pricer on LT96 barrier.
+
+    Splits consolidated default recovery ``(1 - bankruptcy_loss) * V_B`` across a
+    senior/SPV tranche (paid first under APR) and a junior/parent-unsecured tranche
+    (paid residual), preserving exact LT96 value additivity when maturities match.
+    """
+    if senior_debt_b <= 0.0 or junior_debt_b <= 0.0:
+        raise ValueError("Both senior_debt_b and junior_debt_b must be strictly positive.")
+    if not (0.0 <= apr_violation_share < 1.0):
+        raise ValueError("apr_violation_share must be in [0, 1).")
+
+    if lt_mod is None:
+        lt_mod = _load_paper_module(
+            "apollo_lt1996",
+            "projects/dynamic-corp-finance/1996-leland-toft-debt-maturity/scripts/leland_toft_1996.py",
+        )
+
+    total_debt_b = senior_debt_b + junior_debt_b
+    C_sen = senior_coupon * senior_debt_b
+    C_jun = junior_coupon * junior_debt_b
+    C_tot = C_sen + C_jun
+    w_mat_tot = (senior_debt_b * w_mat_senior + junior_debt_b * w_mat_junior) / total_debt_b
+
+    lt_cons = lt_mod.LTParams(
+        r=rf,
+        delta=delta_firm,
+        sigma=sigma_v,
+        alpha=bankruptcy_loss,
+        tau=tax_rate,
+        tax_cutoff=False,
+    )
+    vb_lt = lt_mod.endogenous_vb(C_tot, total_debt_b, w_mat_tot, lt_cons)
+    total_recovery_b = (1.0 - bankruptcy_loss) * vb_lt
+
+    # Strict APR waterfall with optional Chapter 11 deviation to junior creditors
+    r_sen_apr = min(senior_debt_b, total_recovery_b)
+    r_jun_apr = max(0.0, total_recovery_b - r_sen_apr)
+    transfer = apr_violation_share * r_sen_apr
+    r_sen_b = max(0.0, r_sen_apr - transfer)
+    r_jun_b = min(junior_debt_b, r_jun_apr + transfer)
+
+    if V_b <= vb_lt:
+        return {
+            "V_b": round(V_b, 2),
+            "vb_lt_b": round(vb_lt, 2),
+            "in_default": True,
+            "consolidated_debt_val_b": round((1.0 - bankruptcy_loss) * V_b, 3),
+            "senior_debt_val_b": round(min(senior_debt_b, (1.0 - bankruptcy_loss) * V_b), 3),
+            "junior_debt_val_b": round(max(0.0, (1.0 - bankruptcy_loss) * V_b - senior_debt_b), 3),
+            "consolidated_spread_bps": float("nan"),
+            "senior_spread_bps": float("nan"),
+            "junior_spread_bps": float("nan"),
+            "subordination_wedge_bps": float("nan"),
+            "senior_recovery_pct": round(r_sen_b / senior_debt_b * 100.0, 1),
+            "junior_recovery_pct": round(r_jun_b / junior_debt_b * 100.0, 1),
+        }
+
+    # Exact LT96 recovery scaling: (1 - alpha_k) * vb_lt == r_k_b
+    lt_sen = lt_mod.LTParams(
+        r=rf,
+        delta=delta_firm,
+        sigma=sigma_v,
+        alpha=1.0 - (r_sen_b / vb_lt),
+        tau=tax_rate,
+        tax_cutoff=False,
+    )
+    lt_jun = lt_mod.LTParams(
+        r=rf,
+        delta=delta_firm,
+        sigma=sigma_v,
+        alpha=1.0 - (r_jun_b / vb_lt),
+        tau=tax_rate,
+        tax_cutoff=False,
+    )
+
+    d_cons = lt_mod.total_debt_value(V_b, vb_lt, C_tot, total_debt_b, w_mat_tot, lt_cons)
+    d_sen = lt_mod.total_debt_value(V_b, vb_lt, C_sen, senior_debt_b, w_mat_senior, lt_sen)
+    d_jun = lt_mod.total_debt_value(V_b, vb_lt, C_jun, junior_debt_b, w_mat_junior, lt_jun)
+
+    y_cons = lt_mod.total_debt_yield(d_cons, C_tot, total_debt_b, w_mat_tot, rf)
+    y_sen = lt_mod.total_debt_yield(d_sen, C_sen, senior_debt_b, w_mat_senior, rf)
+    y_jun = lt_mod.total_debt_yield(d_jun, C_jun, junior_debt_b, w_mat_junior, rf)
+
+    sp_cons = (y_cons - rf) * 1e4
+    sp_sen = (y_sen - rf) * 1e4
+    sp_jun = (y_jun - rf) * 1e4
+
+    return {
+        "V_b": round(V_b, 2),
+        "vb_lt_b": round(vb_lt, 2),
+        "in_default": False,
+        "consolidated_debt_val_b": round(d_cons, 3),
+        "senior_debt_val_b": round(d_sen, 3),
+        "junior_debt_val_b": round(d_jun, 3),
+        "consolidated_spread_bps": round(sp_cons, 2),
+        "senior_spread_bps": round(sp_sen, 2),
+        "junior_spread_bps": round(sp_jun, 2),
+        "subordination_wedge_bps": round(sp_jun - sp_cons, 2),
+        "senior_recovery_pct": round(r_sen_b / senior_debt_b * 100.0, 1),
+        "junior_recovery_pct": round(r_jun_b / junior_debt_b * 100.0, 1),
+    }

@@ -371,6 +371,82 @@ def _extract_raw_tag_points(
     return out
 
 
+def _extract_ytd_points(
+    company_facts: Dict[str, Any],
+    metric: str,
+    taxonomy: str,
+    tag: str,
+    unit_pref: str,
+    source_url: str,
+    retrieved_at: str,
+    as_of: Optional[str],
+) -> List[Tuple[int, FactPoint]]:
+    """Extract 6M (~180d) and 9M (~270d) YTD flow facts from 10-Q filings for differencing."""
+    facts_root = company_facts.get("facts", {})
+    tag_node = facts_root.get(taxonomy, {}).get(tag)
+    if not isinstance(tag_node, dict):
+        return []
+    units = tag_node.get("units", {})
+    if unit_pref not in units:
+        return []
+    as_of_date = _parse_iso_date(as_of) if as_of else None
+    out: List[Tuple[int, FactPoint]] = []
+    for item in units[unit_pref]:
+        form = str(item.get("form", "")).strip().upper()
+        if form not in QUARTERLY_FORMS:
+            continue
+        filed_str = str(item.get("filed", "")).strip()
+        end_str = str(item.get("end", "")).strip()
+        start_str = str(item.get("start", "")).strip() or None
+        if not filed_str or not end_str or not start_str:
+            continue
+        if as_of_date is not None:
+            filed_d = _parse_iso_date(filed_str)
+            if filed_d is None or filed_d > as_of_date:
+                continue
+        sd, ed = _parse_iso_date(start_str), _parse_iso_date(end_str)
+        if sd is None or ed is None:
+            continue
+        days = (ed - sd).days
+        if 155 <= days <= 205:
+            bucket = 6
+        elif 245 <= days <= 295:
+            bucket = 9
+        else:
+            continue
+        val = item.get("val")
+        if val is None:
+            continue
+        try:
+            fval = float(val)
+        except (TypeError, ValueError):
+            continue
+        fy_raw = item.get("fy")
+        fy = int(fy_raw) if isinstance(fy_raw, int) else None
+        out.append(
+            (
+                bucket,
+                FactPoint(
+                    metric=metric,
+                    value=fval,
+                    unit=unit_pref,
+                    end_date=end_str,
+                    filed_date=filed_str,
+                    form=form,
+                    fiscal_year=fy,
+                    fiscal_period=str(item.get("fp", "")).strip(),
+                    xbrl_taxonomy=taxonomy,
+                    xbrl_tag=tag,
+                    accession_number=str(item.get("accn", "")).strip(),
+                    source_url=source_url,
+                    retrieved_at=retrieved_at,
+                    start_date=start_str,
+                ),
+            )
+        )
+    return out
+
+
 def extract_metric_series(
     company_facts: Dict[str, Any],
     metric: str,
@@ -378,6 +454,7 @@ def extract_metric_series(
     frequency: str = "annual",
     as_of: Optional[str] = None,
     retrieved_at: Optional[str] = None,
+    derive_ytd_quarters: bool = True,
 ) -> List[FactPoint]:
     """Extract a deduplicated chronological series for one canonical metric.
 
@@ -385,6 +462,10 @@ def extract_metric_series(
     highest-priority tag available; within the same tag and ``end_date``, the
     most recently filed value (e.g. a restatement or 10-K/A) wins, subject to
     ``filed_date <= as_of`` when ``as_of`` is provided.
+
+    For ``frequency='quarterly'`` flow metrics, when ``derive_ytd_quarters=True``,
+    missing standalone Q2 (from 6M YTD - Q1) and Q3 (from 9M YTD - 6M YTD)
+    periods sharing the same fiscal ``start_date`` are automatically derived.
     """
     if metric not in METRIC_SPECS:
         raise KeyError(f"Unknown metric {metric!r}. Valid: {sorted(METRIC_SPECS)}")
@@ -422,6 +503,83 @@ def extract_metric_series(
                 rank == prev_rank and (pt.filed_date, pt.accession_number) > (prev_pt.filed_date, prev_pt.accession_number)
             ):
                 selected[pt.end_date] = (rank, pt)
+
+        # Derive missing standalone Q2 / Q3 from 6M / 9M YTD cash-flow or flow series
+        if derive_ytd_quarters and frequency == "quarterly" and period_kind == "flow":
+            ytd_raw = _extract_ytd_points(
+                company_facts=company_facts,
+                metric=metric,
+                taxonomy=taxonomy,
+                tag=tag,
+                unit_pref=unit_pref,
+                source_url=source_url,
+                retrieved_at=stamp,
+                as_of=as_of,
+            )
+            if ytd_raw:
+                # Best standalone Q1 by start_date, and best 6M / 9M YTD by start_date
+                q1_by_start: Dict[str, FactPoint] = {}
+                for pt in pts:
+                    if pt.start_date:
+                        cur = q1_by_start.get(pt.start_date)
+                        if cur is None or (pt.filed_date, pt.accession_number) > (cur.filed_date, cur.accession_number):
+                            q1_by_start[pt.start_date] = pt
+                ytd6_by_start: Dict[str, FactPoint] = {}
+                ytd9_by_start: Dict[str, FactPoint] = {}
+                for bucket, ypt in ytd_raw:
+                    target = ytd6_by_start if bucket == 6 else ytd9_by_start
+                    assert ypt.start_date is not None
+                    cur = target.get(ypt.start_date)
+                    if cur is None or (ypt.filed_date, ypt.accession_number) > (cur.filed_date, cur.accession_number):
+                        target[ypt.start_date] = ypt
+
+                derived_pts: List[FactPoint] = []
+                for sd, y6 in ytd6_by_start.items():
+                    q1 = q1_by_start.get(sd)
+                    if q1 is not None and y6.end_date not in selected:
+                        derived_pts.append(
+                            FactPoint(
+                                metric=metric,
+                                value=y6.value - q1.value,
+                                unit=y6.unit,
+                                end_date=y6.end_date,
+                                filed_date=y6.filed_date,
+                                form=y6.form,
+                                fiscal_year=y6.fiscal_year,
+                                fiscal_period="Q2",
+                                xbrl_taxonomy=y6.xbrl_taxonomy,
+                                xbrl_tag=y6.xbrl_tag,
+                                accession_number=y6.accession_number,
+                                source_url=y6.source_url,
+                                retrieved_at=y6.retrieved_at,
+                                start_date=q1.end_date,
+                            )
+                        )
+                for sd, y9 in ytd9_by_start.items():
+                    y6 = ytd6_by_start.get(sd)
+                    if y6 is not None and y9.end_date not in selected:
+                        derived_pts.append(
+                            FactPoint(
+                                metric=metric,
+                                value=y9.value - y6.value,
+                                unit=y9.unit,
+                                end_date=y9.end_date,
+                                filed_date=y9.filed_date,
+                                form=y9.form,
+                                fiscal_year=y9.fiscal_year,
+                                fiscal_period="Q3",
+                                xbrl_taxonomy=y9.xbrl_taxonomy,
+                                xbrl_tag=y9.xbrl_tag,
+                                accession_number=y9.accession_number,
+                                source_url=y9.source_url,
+                                retrieved_at=y9.retrieved_at,
+                                start_date=y6.end_date,
+                            )
+                        )
+                for dpt in derived_pts:
+                    prev = selected.get(dpt.end_date)
+                    if prev is None or rank < prev[0]:
+                        selected[dpt.end_date] = (rank, dpt)
 
     return [selected[k][1] for k in sorted(selected)]
 
@@ -480,10 +638,12 @@ def compute_derived_summary(
     else:
         total_cash = None
 
-    st_debt = val("short_term_debt")
+    st_debt_pt = snapshot.get("short_term_debt")
+    st_debt = st_debt_pt.value if st_debt_pt is not None else None
     lt_debt_pt = snapshot.get("long_term_debt")
     lt_debt = lt_debt_pt.value if lt_debt_pt is not None else None
-    combined_debt = val("total_debt_combined")
+    combined_debt_pt = snapshot.get("total_debt_combined")
+    combined_debt = combined_debt_pt.value if combined_debt_pt is not None else None
     lt_includes_current = (
         lt_debt_pt is not None
         and lt_debt_pt.xbrl_tag in ("LongTermDebt", "LongTermDebtAndCapitalLeaseObligations")
@@ -493,8 +653,21 @@ def compute_derived_summary(
         and lt_debt_pt.xbrl_tag == "LongTermDebtAndCapitalLeaseObligations"
     )
 
-    if st_debt is not None and lt_debt is not None and not lt_includes_current:
-        total_debt: Optional[float] = st_debt + lt_debt
+    # Guard against stale ST+LT debt overriding a strictly newer DebtInstrumentCarryingAmount / combined tag
+    st_lt_latest_end = max(
+        (pt.end_date for pt in (st_debt_pt, lt_debt_pt) if pt is not None),
+        default="",
+    )
+    combined_is_newer = (
+        combined_debt_pt is not None
+        and st_lt_latest_end != ""
+        and combined_debt_pt.end_date > st_lt_latest_end
+    )
+
+    if combined_is_newer and combined_debt is not None:
+        total_debt: Optional[float] = combined_debt
+    elif st_debt is not None and lt_debt is not None and not lt_includes_current:
+        total_debt = st_debt + lt_debt
     elif combined_debt is not None:
         total_debt = combined_debt
     elif lt_debt is not None:
@@ -564,3 +737,23 @@ def compute_derived_summary(
         "rpo": val("remaining_performance_obligations"),
         "effective_tax_rate": effective_tax_rate,
     }
+
+
+def check_snapshot_alignment(
+    snapshot: Dict[str, Optional[FactPoint]],
+    *,
+    reference_metric: str = "revenue",
+) -> List[str]:
+    """Return human-readable warnings when balance-sheet or cash-flow end dates lag ``reference_metric``."""
+    ref_pt = snapshot.get(reference_metric)
+    if ref_pt is None:
+        return []
+    ref_end = ref_pt.end_date
+    warnings_out: List[str] = []
+    for key in ("cash_and_equivalents", "short_term_debt", "long_term_debt", "total_debt_combined", "operating_cash_flow", "capex"):
+        pt = snapshot.get(key)
+        if pt is not None and pt.end_date < ref_end:
+            warnings_out.append(
+                f"{key} end_date ({pt.end_date}, {pt.xbrl_tag}) lags {reference_metric} ({ref_end})"
+            )
+    return warnings_out
