@@ -2,11 +2,11 @@
 
 An exhibition packet is one JSON file, `<ticker>_exhibition_packet.json`, that holds **all**
 company-specific content for the 8-page animated HTML exhibition. The template
-(`templates/exhibition_shell.html`) contains no company data; `build_exhibition_html.py`
+(`templates/exhibition_shell.html`) contains no company data; `python -m tools.corp_finance.report.exhibition`
 injects the packet into `const DATA = /*__EXHIBITION_DATA__*/ {};`.
 
-Working reference: [`examples/mu_exhibition_packet.json`](examples/mu_exhibition_packet.json)
-(Micron Technology, MU — verified figures, copied from the approved deck).
+Declarative study config reference: `skills/corporate-credit-equity-analysis/study_config.template.json`
+(generates a validated packet programmatically via `payload_to_exhibition_packet()` and `python -m tools.corp_finance.report.run_study`).
 
 ## Conventions
 
@@ -184,12 +184,21 @@ Blend math (in the template): `price = pS·super + pM·mid + pD·down`, with `pM
 
 ---
 
+## Editorial Overrides (`editorial_overrides`)
+
+When building a packet via `payload_to_exhibition_packet(..., editorial_overrides=...)` or `run_study.py`, an optional `editorial_overrides` dictionary lets analysts customize narrative framing without touching any model-computed numbers (anchors, spreads, trajectories, sensitivity cells, or Belief Mixer math remain strictly locked to the validated `AnalysisReportPayload v1.0`):
+
+- **Chapter headers:** `eyebrow`, `title`, `subtitle` on any of `puzzle`, `historical`, `credit`, `signposts`, `determinants`, `scenarios`, `stresses`, `belief_mixer` (plus `limitations.title`).
+- **Page 1 opening (`puzzle`):** `lead_html`, `segments_title`, `skepticism_title`, `skepticism_items_html`.
+- **Page 3 & 4 callouts (`credit`, `signposts`):** `callout_html`, `balance_notes_html`.
+- **Page 5 determinant cards (`determinants.cards` & `determinants.flow.engines`):** per-card overrides by index (`0..4`) for `role`, `value`, `sub`, `body`, `tone`, `visual`, and per-engine `name`, `metric`, `tone`.
+
 ## Compliance rules
 
 1. **Plain-English Page 1.** The opening states the core question and key numbers in everyday language, with no unexplained jargon.
 2. **Accounting footnotes.** Keep basis notes (e.g. net vs. gross CapEx, GAAP vs. non-GAAP, diluted share count) verbatim from the verified Research Packet, in `historical.quarterly.footnote_html` or the relevant note.
 3. **Citations.** Keep paper citations on determinant cards and limitations exactly as verified.
 4. **Research-only footer.** `belief_mixer.footer` must state the as-of time and that the page is research only — not investment advice or a trade/order instruction.
-5. **Offline and clean.** No external URLs, no CDN assets, no internal box paths (`/workspace`, `/home/box`). The build's `--verify` enforces this.
-6. **No carry-over.** When reusing the Micron example for another company, replace every Micron-specific string; pass `--forbid Micron,<old figures>` to catch leftovers.
+5. **Offline and clean.** No external URLs, no CDN assets, no internal box paths (`/workspace`, `/home/box`). The build's `--verify` enforces all 6 base checks plus every `--forbid` check.
+6. **No carry-over.** When adapting an existing config for another company, replace every prior-company string and pass `--forbid <PrevCompany>` to catch leftovers.
 7. **Dark-mode readability.** Charts live inside `.chart-card` / `.card` containers; do not add standalone SVGs directly to a page section.

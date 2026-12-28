@@ -677,12 +677,73 @@ def _strip_urls(text: str) -> str:
     return re.sub(r"https?://\S+", "", text).strip()
 
 
+_EDITORIAL_SECTION_FIELDS: Dict[str, Tuple[str, ...]] = {
+    "puzzle": ("eyebrow", "title", "subtitle", "lead_html", "segments_title", "skepticism_title", "skepticism_items_html"),
+    "historical": ("eyebrow", "title", "subtitle"),
+    "credit": ("eyebrow", "title", "subtitle", "callout_html", "balance_notes_html"),
+    "signposts": ("eyebrow", "title", "subtitle", "callout_html"),
+    "determinants": ("eyebrow", "title", "subtitle"),
+    "scenarios": ("eyebrow", "title", "subtitle"),
+    "stresses": ("eyebrow", "title", "subtitle"),
+    "limitations": ("title",),
+    "belief_mixer": ("eyebrow", "title", "subtitle", "note"),
+}
+_DETERMINANT_CARD_FIELDS = ("role", "value", "sub", "body", "tone", "visual")
+_DETERMINANT_ENGINE_FIELDS = ("name", "metric", "tone")
+
+
+def apply_editorial_overrides(
+    packet: Dict[str, Any],
+    editorial_overrides: Optional[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Apply whitelisted narrative/editorial overrides without touching model numbers.
+
+    Quantitative anchors, spreads, trajectories, sensitivity cells, and Belief
+    Mixer math remain strictly locked to the validated ``AnalysisReportPayload``.
+    """
+    if not editorial_overrides or not isinstance(editorial_overrides, dict):
+        return packet
+
+    for sec, allowed in _EDITORIAL_SECTION_FIELDS.items():
+        ov_sec = editorial_overrides.get(sec)
+        if not isinstance(ov_sec, dict) or sec not in packet:
+            continue
+        for field_name in allowed:
+            if field_name in ov_sec and ov_sec[field_name] is not None:
+                packet[sec][field_name] = ov_sec[field_name]
+
+    # Page 5 determinant card & flow engine editorial overrides (by index 0..4)
+    ov_det = editorial_overrides.get("determinants")
+    if isinstance(ov_det, dict) and "determinants" in packet:
+        cards = packet["determinants"].get("cards", [])
+        ov_cards = ov_det.get("cards")
+        if isinstance(ov_cards, list):
+            for idx, ov_card in enumerate(ov_cards):
+                if idx < len(cards) and isinstance(ov_card, dict):
+                    for k in _DETERMINANT_CARD_FIELDS:
+                        if k in ov_card and ov_card[k] is not None:
+                            cards[idx][k] = ov_card[k]
+        ov_flow = ov_det.get("flow")
+        if isinstance(ov_flow, dict):
+            engines = packet["determinants"].get("flow", {}).get("engines", [])
+            ov_engs = ov_flow.get("engines")
+            if isinstance(ov_engs, list):
+                for idx, ov_eng in enumerate(ov_engs):
+                    if idx < len(engines) and isinstance(ov_eng, dict):
+                        for k in _DETERMINANT_ENGINE_FIELDS:
+                            if k in ov_eng and ov_eng[k] is not None:
+                                engines[idx][k] = ov_eng[k]
+
+    return packet
+
+
 def payload_to_exhibition_packet(
     payload: Dict[str, Any],
     *,
     historical: Optional[Dict[str, Any]] = None,
     segments: Optional[Sequence[Dict[str, Any]]] = None,
     balance_items: Optional[Sequence[Dict[str, Any]]] = None,
+    editorial_overrides: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Adapt a validated ``AnalysisReportPayload v1.0`` into an exhibition packet.
 
@@ -857,7 +918,7 @@ def payload_to_exhibition_packet(
     hist_data = historical or {"annual": [], "quarterly": [], "market": []}
     sources_clean = [_strip_urls(f"{s['name']} (Grade {s['grade']})") for s in md.get("sources", [])]
 
-    return {
+    packet = {
         "meta": {
             "document_title": f"{entity} ({ticker}) — Apollo Research Exhibition",
             "brand_name": "Apollo Research",
@@ -1099,6 +1160,7 @@ def payload_to_exhibition_packet(
             },
         },
     }
+    return apply_editorial_overrides(packet, editorial_overrides)
 
 
 def main(argv: Optional[List[str]] = None) -> int:

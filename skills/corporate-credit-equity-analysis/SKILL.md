@@ -54,7 +54,7 @@ python -m tools.corp_finance.report.run_study \
 ### 5. Enforce Hard Quality Gates
 Do **not** present results as final unless:
 - `Validation V1-V15: PASS (15/15)` (including `V13` `hit_bound == False`).
-- `Exhibition HTML: PASS (8/8)` (including `node --check`, zero external URLs, zero internal paths, forbidden carry-over terms absent, and runtime chart metadata populated).
+- `Exhibition HTML: PASS` (**all 6 base checks + every `--forbid` check**: `node --check`, 8 pages, filled placeholder, zero external URLs, zero internal paths, runtime chart metadata populated, and forbidden carry-over terms absent).
 
 ### 6. Hygiene Rules
 - Keep per-company case studies under `projects/dynamic-corp-finance/<ticker>-credit-equity-<year>/` (local/uncommitted unless explicitly requested).

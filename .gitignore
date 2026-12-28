@@ -27,7 +27,9 @@ tools/macro/cache/
 .research-data/
 research-data/
 data/research/
-projects/**/papers/
+projects/**/papers/*
+!projects/**/papers/*-formulas.md
+!projects/**/papers/*-references.md
 projects/**/raw/
 projects/**/cache/
 projects/**/*.pdf

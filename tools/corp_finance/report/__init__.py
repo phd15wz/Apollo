@@ -12,6 +12,7 @@ from .belief import (
 from .exhibition import (
     DEFAULT_TEMPLATE,
     ExhibitionError,
+    apply_editorial_overrides,
     build_exhibition_html,
     build_historical_series,
     payload_to_exhibition_packet,
@@ -43,6 +44,7 @@ __all__ = [
     "DEFAULT_TEMPLATE",
     "ExhibitionError",
     "StressScenarioSpec",
+    "apply_editorial_overrides",
     "build_analysis_report_payload",
     "build_exhibition_html",
     "build_historical_series",
