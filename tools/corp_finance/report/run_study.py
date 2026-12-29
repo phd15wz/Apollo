@@ -319,6 +319,7 @@ def run_study_from_config(
         segments=config.get("segments"),
         balance_items=config.get("balance_items"),
         editorial_overrides=config.get("editorial_overrides"),
+        i18n_overrides=config.get("i18n"),
     )
     exh_html = build_exhibition_html(exh_packet)
     exh_ok, exh_checks = verify_exhibition_html(exh_html, forbid=forbid, require_node=False)
