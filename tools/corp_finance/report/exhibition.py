@@ -4,7 +4,7 @@ Integrates the Apollo Exhibition Workflow into ``tools/corp_finance/report/``:
   - ``validate_exhibition_packet()`` — validates packet structure (``after_hours_price`` optional)
   - ``build_exhibition_html()`` — injects JSON packet safely into ``templates/exhibition_shell.html``
   - ``verify_exhibition_html()`` — checks 8 pages, filled placeholder, zero external URLs / internal paths,
-    forbidden carry-over terms, and optional ``node --check`` on inline scripts
+    forbidden carry-over terms, language toggle / zh chrome, and optional ``node --check`` on inline scripts
   - ``build_historical_series()`` — aggregates ``tools/edgar``, ``tools/market_data``, and
     ``tools/fred_credit`` series into Page 2's annual, quarterly, and monthly market tables
   - ``payload_to_exhibition_packet()`` — maps a validated ``AnalysisReportPayload v1.0`` into an
@@ -29,6 +29,8 @@ import subprocess
 import sys
 import tempfile
 from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+from .exhibition_i18n import attach_zh_i18n, zh_chrome_probe_strings
 
 PLACEHOLDER = "/*__EXHIBITION_DATA__*/ {}"
 REQUIRED_KEYS = (
@@ -86,6 +88,15 @@ def validate_exhibition_packet(data: Dict[str, Any]) -> None:
     ah = market.get("after_hours_price")
     if ah is not None and not isinstance(ah, (int, float)):
         problems.append("meta.market.after_hours_price must be a number or null")
+
+    i18n = data.get("i18n")
+    if i18n is not None:
+        if not isinstance(i18n, dict):
+            problems.append("i18n must be an object when present")
+        else:
+            zh = i18n.get("zh", i18n.get("zh-CN"))
+            if zh is not None and not isinstance(zh, dict):
+                problems.append("i18n.zh must be an object when present")
 
     if problems:
         raise ExhibitionError("Packet validation failed:\n  - " + "\n  - ".join(problems))
@@ -250,6 +261,16 @@ def verify_exhibition_html(
                     "all chart configs populated" if not rt_issues else "; ".join(rt_issues),
                 )
             )
+
+    lang_btn = 'id="langToggle"' in html_text
+    zh_dict = all(token in html_text for token in zh_chrome_probe_strings())
+    results.append(
+        (
+            "language toggle and zh chrome dictionary present",
+            lang_btn and zh_dict,
+            "langToggle + zh-CN chrome found" if (lang_btn and zh_dict) else "missing language toggle or zh dictionary",
+        )
+    )
 
     return all(r[1] for r in results), results
 
@@ -744,12 +765,14 @@ def payload_to_exhibition_packet(
     segments: Optional[Sequence[Dict[str, Any]]] = None,
     balance_items: Optional[Sequence[Dict[str, Any]]] = None,
     editorial_overrides: Optional[Dict[str, Any]] = None,
+    i18n_overrides: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Adapt a validated ``AnalysisReportPayload v1.0`` into an exhibition packet.
 
     All quantitative anchors, credit spreads, trajectories, sensitivity cells,
     stress rows, and Belief Mixer parameters are populated programmatically from
-    ``payload`` so no digits are hand-copied.
+    ``payload`` so no digits are hand-copied. A Simplified Chinese overlay is
+    attached at ``packet['i18n']['zh']``; optional ``i18n_overrides`` merge on top.
     """
     md = payload["metadata"]
     prim = payload["primitive"]
@@ -1160,7 +1183,8 @@ def payload_to_exhibition_packet(
             },
         },
     }
-    return apply_editorial_overrides(packet, editorial_overrides)
+    packet = apply_editorial_overrides(packet, editorial_overrides)
+    return attach_zh_i18n(packet, i18n_overrides)
 
 
 def main(argv: Optional[List[str]] = None) -> int:

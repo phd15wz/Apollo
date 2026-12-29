@@ -174,5 +174,8 @@
     "L4": "State-dependent asset volatility and refinancing convexity.",
     "L5": "Quasi-debt obligations (leases, purchase commitments) and equity dilution overhang."
   },
+  "i18n": {
+    "zh": {}
+  },
   "mc_sims": 500
 }

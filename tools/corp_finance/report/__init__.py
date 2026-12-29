@@ -20,6 +20,7 @@ from .exhibition import (
     validate_exhibition_packet,
     verify_exhibition_html,
 )
+from .exhibition_i18n import attach_zh_i18n, build_zh_overlay, merge_i18n_overlay
 from .payload import (
     DEFAULT_LENSES,
     build_analysis_report_payload,
@@ -45,7 +46,9 @@ __all__ = [
     "ExhibitionError",
     "StressScenarioSpec",
     "apply_editorial_overrides",
+    "attach_zh_i18n",
     "build_analysis_report_payload",
+    "build_zh_overlay",
     "build_exhibition_html",
     "build_historical_series",
     "build_limitations_block",
@@ -60,6 +63,7 @@ __all__ = [
     "compute_credit_ladder",
     "compute_implied_probability",
     "map_mc_ev_to_equity_ps",
+    "merge_i18n_overlay",
     "payload_to_exhibition_packet",
     "render_report_markdown",
     "run_primitive_stress_matrix",

@@ -37,10 +37,14 @@ Declarative study config reference: `skills/corporate-credit-equity-analysis/stu
 | `stresses` | 7 | Stress chart + stress table |
 | `limitations` | 7 | Five theoretical limitations |
 | `belief_mixer` | 8 | Conclusion: sliders, presets, heatmap (Panel A), Panel C, note, research-only footer |
+| `i18n` | all | Optional localization overlays. `i18n.zh` holds Simplified Chinese copy only |
 
 Approved page order: (1) plain-English puzzle + 4 KPIs, (2) historical trends with tabs,
 (3) credit gap, (4) signposts, (5) five first-principle determinants, (6) trajectory / DCF
 comparison / sensitivity, (7) stresses + limitations, (8) Belief Mixer as the Conclusion.
+
+The HTML shell defaults to English. A top-bar `中文` / `EN` toggle switches `document.documentElement.lang`
+between `en` and `zh-CN` and re-renders chrome plus packet copy. Missing Chinese fields fall back to English.
 
 ---
 
@@ -183,6 +187,26 @@ The flow diagram is built from native HTML/CSS cards (not a standalone SVG), so 
 Blend math (in the template): `price = pS·super + pM·mid + pD·down`, with `pM = 100 − pS − pD`; the blended spread uses the same weights on the spread anchors.
 
 ---
+
+## Simplified Chinese overlay (`i18n.zh`)
+
+`payload_to_exhibition_packet()` always attaches a complete auto-generated `i18n.zh` overlay so a newly
+run study can switch the whole deck to Simplified Chinese offline. The overlay contains translatable
+copy only: titles, labels, narratives, chart legends, presets, and disclosures. Numeric series, tickers,
+sensitivity cells, Belief Mixer anchors, and verified figures stay on the English packet and are merged
+at render time.
+
+Custom Chinese copy can be supplied in two ways:
+
+- Pass `i18n_overrides={"zh": {...}}` to `payload_to_exhibition_packet()`.
+- Put the same object on the study config as `"i18n": {"zh": {...}}`; `run_study.py` forwards it.
+
+The custom overlay deep-merges on top of the auto-generated Chinese. Any field omitted from `i18n.zh`
+falls back to English. Hand-built English-only packets remain valid: the toggle still switches UI chrome,
+and packet copy stays English until an overlay is added.
+
+Company-specific verified prose (market puzzle, filing excerpts, citations, source names) is kept in the
+source language unless `i18n.zh` supplies a translation.
 
 ## Editorial Overrides (`editorial_overrides`)
 

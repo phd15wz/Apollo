@@ -11,7 +11,7 @@ Promoted from `projects/dynamic-corp-finance/dcf-structural-bridge/` under Apoll
   - `belief.py` — 2-regime implied probability, 3-regime simplex & clipped iso-lines, break-even mixes, MC equity mapping, ascending scenario strip, and `compute_dilution_adjusted_anchors()` for state-contingent anti-dilutive overhangs.
   - `payload.py` — Credit spread ladder, sensitivity equity grid, signposts, L1–L5 limitations, full payload assembly, and `V1`–`V15` validation (including `V13` MLE bound-hit gating).
   - `render.py` — Deterministic Tier 1 + Tier 2 Markdown report renderer.
-  - `exhibition.py` + `templates/exhibition_shell.html` (`EXHIBITION_SCHEMA.md`) — Standalone offline 8-page animated HTML exhibition builder & runtime verifier, `build_historical_series()` Page 2 aggregator (`edgar` + `market_data` + `fred_credit`), and `payload_to_exhibition_packet()` programmatic adapter from `AnalysisReportPayload v1.0`.
+  - `exhibition.py` + `templates/exhibition_shell.html` (`EXHIBITION_SCHEMA.md`) — Standalone offline 8-page animated HTML exhibition builder & runtime verifier, `build_historical_series()` Page 2 aggregator (`edgar` + `market_data` + `fred_credit`), and `payload_to_exhibition_packet()` programmatic adapter from `AnalysisReportPayload v1.0`. The shell includes an offline English / Simplified Chinese toggle; auto-generated packets carry an `i18n.zh` overlay.
   - `run_study.py` — Declarative single-command runner (`python -m tools.corp_finance.report.run_study --config study.json --out-dir outputs/`).
 
 ## Building an Offline HTML Exhibition

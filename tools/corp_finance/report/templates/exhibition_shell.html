@@ -6,8 +6,8 @@
 <title>Apollo Research Exhibition</title>
 <style>
   :root {
-    --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "WenQuanYi Micro Hei", sans-serif;
+    --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", serif;
     --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 
     /* Dark theme (default) */
@@ -239,6 +239,17 @@
   .theme-btn:hover {
     border-color: var(--blue);
     background: var(--surface-3);
+  }
+
+  .topbar-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  html[lang="zh-CN"] .eyebrow {
+    letter-spacing: 0.06em;
+    text-transform: none;
   }
 
   /* Progress Hairline */
@@ -979,10 +990,15 @@
       <span class="brand-sub" id="brandSub"></span>
     </div>
     <nav class="chapter-pills" id="chapterPills" aria-label="Exhibition chapters"></nav>
-    <button class="theme-btn" id="themeToggle" type="button" aria-label="Toggle light and dark theme">
-      <span id="themeIcon"></span>
-      <span id="themeLabel"></span>
-    </button>
+    <div class="topbar-controls">
+      <button class="theme-btn" id="langToggle" type="button" aria-label="Switch to Simplified Chinese" aria-pressed="false">
+        <span id="langLabel">中文</span>
+      </button>
+      <button class="theme-btn" id="themeToggle" type="button" aria-label="Toggle light and dark theme">
+        <span id="themeIcon"></span>
+        <span id="themeLabel"></span>
+      </button>
+    </div>
   </div>
 </header>
 <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
@@ -1015,22 +1031,162 @@
 <script>
 /* All company-specific content, numbers, labels, and chart series are injected here by build_exhibition_html.py */
 const DATA = /*__EXHIBITION_DATA__*/ {};
+const CHROME = {
+  en: {
+    chapters_aria: "Exhibition chapters",
+    nav_aria: "Slide navigation",
+    theme_aria: "Toggle light and dark theme",
+    lang_aria_to_zh: "Switch to Simplified Chinese",
+    lang_aria_to_en: "Switch to English",
+    lang_button_to_zh: "中文",
+    lang_button_to_en: "EN",
+    hist_tabs_aria: "Historical explorer tabs",
+    tip_revenue: "Revenue",
+    tip_gross_margin: "Gross Margin",
+    tip_op_margin: "Op. Margin",
+    tip_ocf: "OCF",
+    tip_gross_capex: "Gross CapEx",
+    tip_fcf: "FCF",
+    tip_net_cash: "Net Cash",
+    tip_cash_inv: "Cash & Inv",
+    tip_debt: "Debt",
+    tip_deposits: "Customer Deposits",
+    tip_cash: "Cash",
+    tip_rev_short: "Rev",
+    tip_gm_short: "GM",
+    tip_close: "Close",
+    tip_vol_252: "252d Vol",
+    tip_vol_63: "63d Vol",
+    tip_bbb: "FRED BBB OAS",
+    tip_ig: "FRED IG OAS",
+    tip_op_income: "Op. Income",
+    tip_capex: "CapEx",
+    tip_free_cash_flow: "Free Cash Flow",
+    tip_equity: "Equity",
+    tip_total_spread: "Total Spread",
+    legend_revenue: "Revenue",
+    legend_fcf: "Free Cash Flow",
+    legend_capex: "CapEx",
+    aria_trajectory: "Projected revenue, free cash flow, and CapEx",
+    aria_cushion: "Downside stress valuation cushion",
+    aria_bridge: "Valuation bridge components",
+    aria_stress: "Re-solved stress test equity values per share",
+    aria_heatmap: "Three-regime belief heatmap",
+    aria_panel_c: "Panel C full scenario valuation range",
+    heat_click: "Click to select",
+    heat_implied: "Implied",
+    unit_bps: "bps",
+    unit_sh: "/sh",
+    theme_light_label: "Light",
+    theme_dark_label: "Dark",
+    prev_label: "Previous",
+    next_label: "Next",
+    end_label: "Conclusion",
+    page_counter_template: "Page {n} of {total}",
+    nav_hint: "Use arrow keys or chapter pills"
+  },
+  zh: {
+    chapters_aria: "展览章节",
+    nav_aria: "幻灯片导航",
+    theme_aria: "切换浅色与深色主题",
+    lang_aria_to_zh: "切换到简体中文",
+    lang_aria_to_en: "切换到英文",
+    lang_button_to_zh: "中文",
+    lang_button_to_en: "EN",
+    hist_tabs_aria: "历史浏览器标签",
+    tip_revenue: "营收",
+    tip_gross_margin: "毛利率",
+    tip_op_margin: "营业利润率",
+    tip_ocf: "经营现金流",
+    tip_gross_capex: "资本开支总额",
+    tip_fcf: "自由现金流",
+    tip_net_cash: "净现金",
+    tip_cash_inv: "现金及投资",
+    tip_debt: "债务",
+    tip_deposits: "客户预付款",
+    tip_cash: "现金",
+    tip_rev_short: "营收",
+    tip_gm_short: "毛利率",
+    tip_close: "收盘价",
+    tip_vol_252: "252日波动率",
+    tip_vol_63: "63日波动率",
+    tip_bbb: "FRED BBB OAS",
+    tip_ig: "FRED IG OAS",
+    tip_op_income: "营业利润",
+    tip_capex: "资本开支",
+    tip_free_cash_flow: "自由现金流",
+    tip_equity: "股权价值",
+    tip_total_spread: "合计利差",
+    legend_revenue: "营收",
+    legend_fcf: "自由现金流",
+    legend_capex: "资本开支",
+    aria_trajectory: "预测营收、自由现金流与资本开支",
+    aria_cushion: "下行压力估值缓冲",
+    aria_bridge: "估值桥接组成部分",
+    aria_stress: "重新求解的压力测试每股股权价值",
+    aria_heatmap: "三情景信念热力图",
+    aria_panel_c: "面板 C 全情景估值区间",
+    heat_click: "点击选择",
+    heat_implied: "隐含价值",
+    unit_bps: "基点",
+    unit_sh: "/股",
+    theme_light_label: "浅色",
+    theme_dark_label: "深色",
+    prev_label: "上一页",
+    next_label: "下一页",
+    end_label: "结论",
+    page_counter_template: "第 {n} 页 / 共 {total} 页",
+    nav_hint: "使用方向键或章节按钮切换"
+  }
+};
 (function () {
   "use strict";
 
-  const M = DATA.meta;
-  const UI = M.ui || {};
-  const CHAPTERS = M.chapters;
-  const MARKET = M.market;
-  const PZ = DATA.puzzle;
-  const HI = DATA.historical;
-  const CR = DATA.credit;
-  const SG = DATA.signposts;
-  const DT = DATA.determinants;
-  const SC = DATA.scenarios;
-  const ST = DATA.stresses;
-  const LM = DATA.limitations;
-  const BM = DATA.belief_mixer;
+  const DATA_EN = DATA;
+  let lang = "en";
+  let M, UI, CHAPTERS, MARKET, PZ, HI, CR, SG, DT, SC, ST, LM, BM;
+
+  const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  function mergeOverlay(base, overlay) {
+    if (overlay == null) return base;
+    if (Array.isArray(base) && Array.isArray(overlay)) {
+      return base.map((item, i) => (i < overlay.length ? mergeOverlay(item, overlay[i]) : item));
+    }
+    if (isPlainObject(base) && isPlainObject(overlay)) {
+      const out = Object.assign({}, base);
+      Object.keys(overlay).forEach((k) => {
+        out[k] = (k in base) ? mergeOverlay(base[k], overlay[k]) : overlay[k];
+      });
+      return out;
+    }
+    return overlay;
+  }
+  function chrome(key) {
+    const pack = lang === "zh-CN" ? CHROME.zh : CHROME.en;
+    return (pack && pack[key] != null) ? pack[key] : (CHROME.en[key] || "");
+  }
+  function localizedPacket() {
+    if (lang !== "zh-CN") return DATA_EN;
+    const zh = DATA_EN.i18n && (DATA_EN.i18n.zh || DATA_EN.i18n["zh-CN"]);
+    return zh ? mergeOverlay(DATA_EN, zh) : DATA_EN;
+  }
+  function bindLocalizedData() {
+    const src = localizedPacket();
+    M = src.meta || {};
+    UI = Object.assign({}, lang === "zh-CN" ? CHROME.zh : CHROME.en, M.ui || {});
+    CHAPTERS = M.chapters || [];
+    MARKET = M.market || {};
+    PZ = src.puzzle;
+    HI = src.historical;
+    CR = src.credit;
+    SG = src.signposts;
+    DT = src.determinants;
+    SC = src.scenarios;
+    ST = src.stresses;
+    LM = src.limitations;
+    BM = src.belief_mixer;
+  }
+  bindLocalizedData();
 
   const escAttr = (s) => String(s == null ? "" : s).replace(/"/g, "&quot;");
   const fmt = (tpl, vars) => String(tpl == null ? "" : tpl).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
@@ -1039,15 +1195,32 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
   const accent = (a) => ACCENTS[a] || a || "var(--blue)";
 
   /* ---- Static chrome ---- */
-  document.title = M.document_title;
-  document.getElementById("brandMark").textContent = M.brand_mark || "";
-  document.getElementById("brandName").textContent = M.brand_name || "";
-  document.getElementById("brandSub").innerHTML = M.brand_sub || "";
-  document.getElementById("themeIcon").textContent = UI.theme_light_icon || "";
-  document.getElementById("themeLabel").textContent = UI.theme_light_label || "";
-  document.getElementById("prevBtn").textContent = UI.prev_label || "";
-  document.getElementById("nextBtn").textContent = UI.next_label || "";
-  document.getElementById("navHint").textContent = UI.nav_hint || "";
+  function applyChrome() {
+    document.documentElement.lang = lang === "zh-CN" ? "zh-CN" : "en";
+    document.title = M.document_title || document.title;
+    document.getElementById("brandMark").textContent = M.brand_mark || "";
+    document.getElementById("brandName").textContent = M.brand_name || "";
+    document.getElementById("brandSub").innerHTML = M.brand_sub || "";
+    document.getElementById("chapterPills").setAttribute("aria-label", chrome("chapters_aria"));
+    document.querySelector(".bottom-nav").setAttribute("aria-label", chrome("nav_aria"));
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    document.getElementById("themeToggle").setAttribute("aria-label", chrome("theme_aria"));
+    document.getElementById("themeIcon").textContent = isDark ? (UI.theme_light_icon || "") : (UI.theme_dark_icon || "");
+    document.getElementById("themeLabel").textContent = isDark ? (UI.theme_light_label || chrome("theme_light_label")) : (UI.theme_dark_label || chrome("theme_dark_label"));
+    document.getElementById("prevBtn").textContent = UI.prev_label || chrome("prev_label");
+    document.getElementById("navHint").textContent = UI.nav_hint || chrome("nav_hint");
+    const langBtn = document.getElementById("langToggle");
+    const toZh = lang !== "zh-CN";
+    document.getElementById("langLabel").textContent = toZh ? chrome("lang_button_to_zh") : chrome("lang_button_to_en");
+    langBtn.setAttribute("aria-label", toZh ? chrome("lang_aria_to_zh") : chrome("lang_aria_to_en"));
+    langBtn.setAttribute("aria-pressed", lang === "zh-CN" ? "true" : "false");
+    const pills = document.getElementById("chapterPills").querySelectorAll(".pill");
+    pills.forEach((btn, idx) => {
+      const label = btn.querySelector(".pill-label");
+      if (label) label.textContent = CHAPTERS[idx] || "";
+    });
+  }
+  applyChrome();
 
   function head(sec) {
     return `<div class="reveal" style="--d:0ms">
@@ -1096,8 +1269,8 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
     document.getElementById("page-1").innerHTML = `
     ${head(HI)}
     <div class="reveal" style="--d:70ms;margin-bottom:16px">
-      <div class="segmented" id="histTabs" role="tablist" aria-label="Historical explorer tabs">
-        ${HI.tabs.map((t, i) => `<button class="seg-btn${i === 0 ? " active" : ""}" data-tab="${escAttr(t.id)}" role="tab" aria-selected="${i === 0 ? "true" : "false"}">${t.label}</button>`).join("")}
+      <div class="segmented" id="histTabs" role="tablist" aria-label="${escAttr(chrome("hist_tabs_aria"))}">
+        ${HI.tabs.map((t) => `<button class="seg-btn${t.id === histTab ? " active" : ""}" data-tab="${escAttr(t.id)}" role="tab" aria-selected="${t.id === histTab ? "true" : "false"}">${t.label}</button>`).join("")}
       </div>
     </div>
     <div class="grid-2 reveal" style="--d:130ms" id="histChartsWrap">
@@ -1187,7 +1360,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
   }
 
   function detCard(c, i) {
-    return `<div class="card det-card${i === 0 ? " selected" : ""}" data-eng="${i}">
+    return `<div class="card det-card${i === selectedEngine ? " selected" : ""}" data-eng="${i}">
       <div style="display:flex;flex-direction:column;gap:8px">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <span class="det-tag" style="color:${accent(c.tone)}">${c.tag}</span>
@@ -1204,7 +1377,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
 
   function buildPage4() {
     const F = DT.flow;
-    const pill = (e, i) => `<div class="flow-engine-pill${e.tone === "amber" ? " amber" : ""}${i === 0 ? " selected" : ""}" data-eng="${i}">
+    const pill = (e, i) => `<div class="flow-engine-pill${e.tone === "amber" ? " amber" : ""}${i === selectedEngine ? " selected" : ""}" data-eng="${i}">
       <div style="font-size:12px;font-weight:700">${e.name}</div>
       <div style="font-size:11px;color:var(--sub)" class="num">${e.metric}</div>
     </div>`;
@@ -1245,7 +1418,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
     ${head(SC)}
     <div class="reveal" style="--d:70ms;margin-bottom:14px">
       <div class="segmented" id="caseTabs">
-        ${SC.case_order.map((k) => `<button class="seg-btn${k === SC.default_case ? " active" : ""}" data-case="${escAttr(k)}">${SC.cases[k].tab_label}</button>`).join("")}
+        ${SC.case_order.map((k) => `<button class="seg-btn${k === caseKey ? " active" : ""}" data-case="${escAttr(k)}">${SC.cases[k].tab_label}</button>`).join("")}
       </div>
     </div>
     <div class="callout reveal" style="--d:110ms;margin-bottom:16px" id="caseNarrative"></div>
@@ -1277,10 +1450,10 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <div class="segmented" id="roicBtns">
-            ${S.roic_options.map((r) => `<button class="seg-btn${r === S.default_roic ? " active" : ""}" data-roic="${escAttr(r)}">${S.roic_button_prefix || ""}${r}</button>`).join("")}
+            ${S.roic_options.map((r) => `<button class="seg-btn${r === selRoic ? " active" : ""}" data-roic="${escAttr(r)}">${S.roic_button_prefix || ""}${r}</button>`).join("")}
           </div>
           <div class="segmented" id="gBtns">
-            ${S.g_options.map((g) => `<button class="seg-btn${g === S.default_g ? " active" : ""}" data-g="${escAttr(g)}">${S.g_button_prefix || ""}${g}</button>`).join("")}
+            ${S.g_options.map((g) => `<button class="seg-btn${g === selG ? " active" : ""}" data-g="${escAttr(g)}">${S.g_button_prefix || ""}${g}</button>`).join("")}
           </div>
         </div>
       </div>
@@ -1325,11 +1498,11 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
           <div class="slider-group">
             <div class="slider-row">
               <div class="slider-head"><span>${BM.slider_super_label}</span><span class="num" style="color:var(--blue)" id="lblSuper"></span></div>
-              <input type="range" id="sliderSuper" min="0" max="100" step="1" value="${BM.initial_super_pct}" aria-label="${escAttr(BM.slider_super_aria || BM.slider_super_label)}" />
+              <input type="range" id="sliderSuper" min="0" max="100" step="1" value="${pSuper}" aria-label="${escAttr(BM.slider_super_aria || BM.slider_super_label)}" />
             </div>
             <div class="slider-row">
               <div class="slider-head"><span>${BM.slider_down_label}</span><span class="num" style="color:var(--coral)" id="lblDown"></span></div>
-              <input type="range" id="sliderDown" class="amber-slider" min="0" max="100" step="1" value="${BM.initial_down_pct}" aria-label="${escAttr(BM.slider_down_aria || BM.slider_down_label)}" />
+              <input type="range" id="sliderDown" class="amber-slider" min="0" max="100" step="1" value="${pDown}" aria-label="${escAttr(BM.slider_down_aria || BM.slider_down_label)}" />
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:8px;background:var(--surface-2);font-size:13px">
               <span style="color:var(--sub)">${BM.mid_label}</span>
@@ -1374,9 +1547,6 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
     </footer>`;
   }
 
-  buildPage0(); buildPage1(); buildPage2(); buildPage3();
-  buildPage4(); buildPage5(); buildPage6(); buildPage7();
-
   /* ---- State ---- */
   let currentPage = 0;
   let histTab = HI.tabs[0].id;
@@ -1385,6 +1555,13 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
   let selG = SC.sensitivity.default_g;
   let pSuper = BM.initial_super_pct;
   let pDown = BM.initial_down_pct;
+  let selectedEngine = 0;
+
+  function buildAllPages() {
+    buildPage0(); buildPage1(); buildPage2(); buildPage3();
+    buildPage4(); buildPage5(); buildPage6(); buildPage7();
+  }
+  buildAllPages();
 
   /* ---- Tooltip helper ---- */
   const tooltipEl = document.getElementById("tooltip");
@@ -1443,7 +1620,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
     const isDark = html.getAttribute("data-theme") === "dark";
     html.setAttribute("data-theme", isDark ? "light" : "dark");
     themeIcon.textContent = isDark ? (UI.theme_dark_icon || "") : (UI.theme_light_icon || "");
-    themeLabel.textContent = isDark ? (UI.theme_dark_label || "") : (UI.theme_light_label || "");
+    themeLabel.textContent = isDark ? (UI.theme_dark_label || chrome("theme_dark_label")) : (UI.theme_light_label || chrome("theme_light_label"));
     if (currentPage === 7) renderBeliefMixer();
   });
 
@@ -1488,8 +1665,8 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
     pillsWrap.querySelectorAll(".pill").forEach((p, i) => p.classList.toggle("active", i === idx));
     prevBtn.disabled = idx === 0;
     nextBtn.disabled = idx === CHAPTERS.length - 1;
-    nextBtn.textContent = idx === CHAPTERS.length - 1 ? (UI.end_label || "") : (UI.next_label || "");
-    pageCounter.textContent = fmt(UI.page_counter_template || "{n} / {total}", { n: idx + 1, total: CHAPTERS.length });
+    nextBtn.textContent = idx === CHAPTERS.length - 1 ? (UI.end_label || chrome("end_label")) : (UI.next_label || chrome("next_label"));
+    pageCounter.textContent = fmt(UI.page_counter_template || chrome("page_counter_template") || "{n} / {total}", { n: idx + 1, total: CHAPTERS.length });
     pageName.textContent = CHAPTERS[idx];
     progressFill.style.width = (((idx + 1) / CHAPTERS.length) * 100) + "%";
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1553,16 +1730,43 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
   }
 
   /* ---- Page 2: Historical Explorer ---- */
-  document.getElementById("histTabs").addEventListener("click", (e) => {
-    const btn = e.target.closest(".seg-btn");
-    if (!btn) return;
-    histTab = btn.getAttribute("data-tab");
-    document.querySelectorAll("#histTabs .seg-btn").forEach((b) => {
-      const active = b === btn;
-      b.classList.toggle("active", active);
-      b.setAttribute("aria-selected", active ? "true" : "false");
-    });
-    renderHistory();
+  document.getElementById("stage").addEventListener("click", (e) => {
+    const histBtn = e.target.closest("#histTabs .seg-btn");
+    if (histBtn) {
+      histTab = histBtn.getAttribute("data-tab");
+      document.querySelectorAll("#histTabs .seg-btn").forEach((b) => {
+        const active = b === histBtn;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      renderHistory();
+      return;
+    }
+    const caseBtn = e.target.closest("#caseTabs .seg-btn");
+    if (caseBtn) {
+      caseKey = caseBtn.getAttribute("data-case");
+      document.querySelectorAll("#caseTabs .seg-btn").forEach((b) => b.classList.toggle("active", b === caseBtn));
+      renderValuationPage();
+      return;
+    }
+    const roicBtn = e.target.closest("#roicBtns .seg-btn");
+    if (roicBtn) {
+      selRoic = roicBtn.getAttribute("data-roic");
+      document.querySelectorAll("#roicBtns .seg-btn").forEach((b) => b.classList.toggle("active", b === roicBtn));
+      updateSensitivity();
+      return;
+    }
+    const gBtn = e.target.closest("#gBtns .seg-btn");
+    if (gBtn) {
+      selG = gBtn.getAttribute("data-g");
+      document.querySelectorAll("#gBtns .seg-btn").forEach((b) => b.classList.toggle("active", b === gBtn));
+      updateSensitivity();
+      return;
+    }
+    const preset = e.target.closest(".preset-btn");
+    if (preset) {
+      setBelief(Number(preset.getAttribute("data-ps")), Number(preset.getAttribute("data-pd")));
+    }
   });
 
   function renderHistory() {
@@ -1574,7 +1778,14 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
     if (histTab === "annual") {
       const A = HI.annual;
       const L = A.left, R = A.right;
-      const rows = A.rows;
+      const rows = A.rows || [];
+      if (!rows.length) {
+        left.innerHTML = "";
+        right.innerHTML = "";
+        foot.innerHTML = A.footnote_html || "";
+        kpis.innerHTML = kpiStrip(A.kpis || []);
+        return;
+      }
       const step = hPlotW / rows.length;
       const [rLo, rHi] = L.rev_domain;
       const [mLo, mHi] = L.margin_domain;
@@ -1583,7 +1794,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
         const bw = step * 0.52;
         const yTop = mapY(d.rev, rLo, rHi);
         const h = mapY(0, rLo, rHi) - yTop;
-        const tip = `<strong>${d.p}</strong><br/>Revenue: $${d.rev.toFixed(2)}B<br/>Gross Margin: ${d.gm}%<br/>Op. Margin: ${d.om}%`;
+        const tip = `<strong>${d.p}</strong><br/>${chrome("tip_revenue")}: $${d.rev.toFixed(2)}B<br/>${chrome("tip_gross_margin")}: ${d.gm}%<br/>${chrome("tip_op_margin")}: ${d.om}%`;
         return `<g data-tip="${escAttr(tip)}">
           <rect class="svg-bar-v" style="--bd:${idx * 55}ms" x="${(cx - bw / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="var(--blue)" opacity="${idx === rows.length - 1 ? 0.9 : 0.45}"/>
           <text x="${cx.toFixed(1)}" y="${hH - 12}" text-anchor="middle" fill="var(--tick)" font-size="11">${d.p}</text>
@@ -1593,7 +1804,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
       const omPath = polyPath(rows.map((d, i) => ({ x: hL + step * (i + 0.5), y: mapY(d.om, mLo, mHi) })));
       const pts = rows.map((d, i) => {
         const cx = hL + step * (i + 0.5);
-        const tip = `<strong>${d.p}</strong><br/>Revenue: $${d.rev.toFixed(2)}B<br/>Gross Margin: ${d.gm}%<br/>Op. Margin: ${d.om}%`;
+        const tip = `<strong>${d.p}</strong><br/>${chrome("tip_revenue")}: $${d.rev.toFixed(2)}B<br/>${chrome("tip_gross_margin")}: ${d.gm}%<br/>${chrome("tip_op_margin")}: ${d.om}%`;
         return `<g data-tip="${escAttr(tip)}">
           <circle cx="${cx.toFixed(1)}" cy="${mapY(d.gm, mLo, mHi).toFixed(1)}" r="4" fill="var(--yellow)"/>
           <circle cx="${cx.toFixed(1)}" cy="${mapY(d.om, mLo, mHi).toFixed(1)}" r="3.5" fill="var(--green)"/>
@@ -1618,7 +1829,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
       const cfBars = rows.map((d, idx) => {
         const cx = hL + step * (idx + 0.5);
         const bw = step * 0.28;
-        const tip = `<strong>${d.p}</strong><br/>OCF: $${d.ocf.toFixed(2)}B<br/>Gross CapEx: $${d.capex.toFixed(2)}B<br/>FCF: $${d.fcf.toFixed(2)}B<br/>Net Cash: $${d.net_cash.toFixed(2)}B`;
+        const tip = `<strong>${d.p}</strong><br/>${chrome("tip_ocf")}: $${d.ocf.toFixed(2)}B<br/>${chrome("tip_gross_capex")}: $${d.capex.toFixed(2)}B<br/>${chrome("tip_fcf")}: $${d.fcf.toFixed(2)}B<br/>${chrome("tip_net_cash")}: $${d.net_cash.toFixed(2)}B`;
         return `<g data-tip="${escAttr(tip)}">
           <rect class="svg-bar-v" style="--bd:${idx * 50}ms" x="${(cx - bw - 1).toFixed(1)}" y="${mapY(d.ocf, cLo, cHi).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y0 - mapY(d.ocf, cLo, cHi)).toFixed(1)}" rx="2" fill="var(--blue)" opacity="0.6"/>
           <rect class="svg-bar-v" style="--bd:${idx * 50 + 30}ms" x="${(cx + 1).toFixed(1)}" y="${mapY(d.capex, cLo, cHi).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y0 - mapY(d.capex, cLo, cHi)).toFixed(1)}" rx="2" fill="var(--coral)" opacity="0.7"/>
@@ -1629,7 +1840,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
       const ncPath = polyPath(rows.map((d, i) => ({ x: hL + step * (i + 0.5), y: mapY(d.net_cash, cLo, cHi) })));
       const cfPts = rows.map((d, i) => {
         const cx = hL + step * (i + 0.5);
-        const tip = `<strong>${d.p}</strong><br/>FCF: $${d.fcf.toFixed(2)}B · Net Cash: $${d.net_cash.toFixed(2)}B`;
+        const tip = `<strong>${d.p}</strong><br/>${chrome("tip_fcf")}: $${d.fcf.toFixed(2)}B · ${chrome("tip_net_cash")}: $${d.net_cash.toFixed(2)}B`;
         return `<g data-tip="${escAttr(tip)}">
           <circle cx="${cx.toFixed(1)}" cy="${mapY(d.fcf, cLo, cHi).toFixed(1)}" r="4" fill="var(--green)"/>
           <circle cx="${cx.toFixed(1)}" cy="${mapY(d.net_cash, cLo, cHi).toFixed(1)}" r="3.5" fill="var(--yellow)"/>
@@ -1653,7 +1864,14 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
     } else if (histTab === "quarterly") {
       const Q = HI.quarterly;
       const L = Q.left, R = Q.right;
-      const rows = Q.rows;
+      const rows = Q.rows || [];
+      if (!rows.length) {
+        left.innerHTML = "";
+        right.innerHTML = "";
+        foot.innerHTML = Q.footnote_html || "";
+        kpis.innerHTML = kpiStrip(Q.kpis || []);
+        return;
+      }
       const step = hPlotW / rows.length;
       const [rLo, rHi] = L.rev_domain;
       const [gLo, gHi] = L.gm_domain;
@@ -1661,7 +1879,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
         const cx = hL + step * (idx + 0.5);
         const bw = step * 0.54;
         const yTop = mapY(d.rev, rLo, rHi);
-        const tip = `<strong>${d.p}</strong><br/>Revenue: $${d.rev.toFixed(2)}B<br/>Gross Margin: ${d.gm}%`;
+        const tip = `<strong>${d.p}</strong><br/>${chrome("tip_revenue")}: $${d.rev.toFixed(2)}B<br/>${chrome("tip_gross_margin")}: ${d.gm}%`;
         return `<g data-tip="${escAttr(tip)}">
           <rect class="svg-bar-v" style="--bd:${idx * 50}ms" x="${(cx - bw / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${bw.toFixed(1)}" height="${(mapY(0, rLo, rHi) - yTop).toFixed(1)}" rx="3" fill="var(--blue)" opacity="${idx === rows.length - 1 ? 0.92 : 0.48}"/>
           <text x="${cx.toFixed(1)}" y="${hH - 12}" text-anchor="middle" fill="var(--tick)" font-size="10">${d.p}</text>
@@ -1670,7 +1888,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
       const qGmPath = polyPath(rows.map((d, i) => ({ x: hL + step * (i + 0.5), y: mapY(d.gm, gLo, gHi) })));
       const qPts = rows.map((d, i) => {
         const cx = hL + step * (i + 0.5);
-        return `<circle data-tip="${escAttr(`<strong>${d.p}</strong><br/>Rev: $${d.rev.toFixed(2)}B · GM: ${d.gm}%`)}" cx="${cx.toFixed(1)}" cy="${mapY(d.gm, gLo, gHi).toFixed(1)}" r="4" fill="var(--yellow)"/>`;
+        return `<circle data-tip="${escAttr(`<strong>${d.p}</strong><br/>${chrome("tip_rev_short")}: $${d.rev.toFixed(2)}B · ${chrome("tip_gm_short")}: ${d.gm}%`)}" cx="${cx.toFixed(1)}" cy="${mapY(d.gm, gLo, gHi).toFixed(1)}" r="4" fill="var(--yellow)"/>`;
       }).join("");
 
       left.innerHTML = `<svg viewBox="0 0 ${hW} ${hH}" role="img" aria-label="${escAttr(L.aria)}">
@@ -1688,7 +1906,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
       const depBars = rows.map((d, idx) => {
         const cx = hL + step * (idx + 0.5);
         const bw = step * 0.42;
-        const tip = `<strong>${d.p}</strong><br/>Cash &amp; Inv: $${d.cash.toFixed(2)}B<br/>Debt: $${d.debt.toFixed(2)}B<br/>FCF: $${d.fcf.toFixed(2)}B${d.deposits !== null && d.deposits !== undefined ? `<br/>Customer Deposits: $${d.deposits.toFixed(2)}B` : ""}`;
+        const tip = `<strong>${d.p}</strong><br/>${chrome("tip_cash_inv")}: $${d.cash.toFixed(2)}B<br/>${chrome("tip_debt")}: $${d.debt.toFixed(2)}B<br/>${chrome("tip_fcf")}: $${d.fcf.toFixed(2)}B${d.deposits !== null && d.deposits !== undefined ? `<br/>${chrome("tip_deposits")}: $${d.deposits.toFixed(2)}B` : ""}`;
         const rect = (d.deposits !== null && d.deposits !== undefined && d.deposits > 0)
           ? `<rect class="svg-bar-v" style="--bd:${idx * 50}ms" x="${(cx - bw / 2).toFixed(1)}" y="${mapY(d.deposits, dLo, dHi).toFixed(1)}" width="${bw.toFixed(1)}" height="${(mapY(0, dLo, dHi) - mapY(d.deposits, dLo, dHi)).toFixed(1)}" rx="2" fill="var(--yellow)" opacity="0.85"/>`
           : "";
@@ -1699,7 +1917,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
       const debtP = polyPath(rows.map((d, i) => ({ x: hL + step * (i + 0.5), y: mapY(d.debt, dLo, dHi) })));
       const q2Pts = rows.map((d, i) => {
         const cx = hL + step * (i + 0.5);
-        const tip = `<strong>${d.p}</strong><br/>Cash: $${d.cash.toFixed(2)}B · FCF: $${d.fcf.toFixed(2)}B · Debt: $${d.debt.toFixed(2)}B`;
+        const tip = `<strong>${d.p}</strong><br/>${chrome("tip_cash")}: $${d.cash.toFixed(2)}B · ${chrome("tip_fcf")}: $${d.fcf.toFixed(2)}B · ${chrome("tip_debt")}: $${d.debt.toFixed(2)}B`;
         return `<g data-tip="${escAttr(tip)}">
           <circle cx="${cx.toFixed(1)}" cy="${mapY(d.cash, dLo, dHi).toFixed(1)}" r="4" fill="var(--blue)"/>
           <circle cx="${cx.toFixed(1)}" cy="${mapY(Math.max(dLo, d.fcf), dLo, dHi).toFixed(1)}" r="3.5" fill="var(--green)"/>
@@ -1724,15 +1942,22 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
     } else {
       const MK = HI.market;
       const L = MK.left, R = MK.right;
-      const rows = MK.rows;
-      const mx = (i) => hL + (i / (rows.length - 1)) * hPlotW;
+      const rows = MK.rows || [];
+      if (!rows.length) {
+        left.innerHTML = "";
+        right.innerHTML = "";
+        foot.innerHTML = MK.footnote_html || "";
+        kpis.innerHTML = kpiStrip(MK.kpis || []);
+        return;
+      }
+      const mx = (i) => hL + (rows.length === 1 ? 0.5 : i / (rows.length - 1)) * hPlotW;
       const [pLo, pHi] = L.price_domain;
       const [vLo, vHi] = L.vol_domain;
       const pxPath = polyPath(rows.map((d, i) => ({ x: mx(i), y: mapY(d.px, pLo, pHi) })));
       const v63Path = polyPath(rows.map((d, i) => d.v63 !== null && d.v63 !== undefined ? { x: mx(i), y: mapY(d.v63, vLo, vHi) } : null).filter(Boolean));
       const v252Path = polyPath(rows.map((d, i) => d.v252 !== null && d.v252 !== undefined ? { x: mx(i), y: mapY(d.v252, vLo, vHi) } : null).filter(Boolean));
       const hitAreas1 = rows.map((d, i) => {
-        const tip = `<strong>${d.m}</strong><br/>${L.price_tip_label || "Close"}: $${d.px.toFixed(2)}${d.v252 ? `<br/>252d Vol: ${d.v252}%` : ""}${d.v63 ? `<br/>63d Vol: ${d.v63}%` : ""}`;
+        const tip = `<strong>${d.m}</strong><br/>${L.price_tip_label || chrome("tip_close")}: $${d.px.toFixed(2)}${d.v252 ? `<br/>${chrome("tip_vol_252")}: ${d.v252}%` : ""}${d.v63 ? `<br/>${chrome("tip_vol_63")}: ${d.v63}%` : ""}`;
         return `<circle data-tip="${escAttr(tip)}" cx="${mx(i).toFixed(1)}" cy="${mapY(d.px, pLo, pHi).toFixed(1)}" r="6" fill="transparent" style="cursor:pointer"/>`;
       }).join("");
       const ref = L.reference_line;
@@ -1761,7 +1986,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
       const bbbPath = polyPath(rows.map((d, i) => ({ x: mx(i), y: mapY(d.bbb, sLo, sHi) })));
       const igPath = polyPath(rows.map((d, i) => ({ x: mx(i), y: mapY(d.ig, sLo, sHi) })));
       const hitAreas2 = rows.map((d, i) => {
-        const tip = `<strong>${d.m}</strong><br/>FRED BBB OAS: ${d.bbb} bps<br/>FRED IG OAS: ${d.ig} bps`;
+        const tip = `<strong>${d.m}</strong><br/>${chrome("tip_bbb")}: ${d.bbb} ${chrome("unit_bps")}<br/>${chrome("tip_ig")}: ${d.ig} ${chrome("unit_bps")}`;
         return `<circle data-tip="${escAttr(tip)}" cx="${mx(i).toFixed(1)}" cy="${mapY(d.bbb, sLo, sHi).toFixed(1)}" r="6" fill="transparent" style="cursor:pointer"/>`;
       }).join("");
       const ml = R.model_line;
@@ -1799,7 +2024,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
         <div class="spread-track">
           <div class="spread-fill" style="width:${pct.toFixed(1)}%;background:${b.color};--bd:${i * 40}ms"></div>
         </div>
-        <div class="spread-val">${b.value.toFixed(1)} bps</div>
+        <div class="spread-val">${b.value.toFixed(1)} ${chrome("unit_bps")}</div>
       </div>`;
     }).join("");
 
@@ -1822,6 +2047,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
 
   /* ---- Page 5: Interactive Engine Selection ---- */
   function selectEngine(idx) {
+    selectedEngine = idx;
     document.querySelectorAll("[data-eng]").forEach((el) => {
       el.classList.toggle("selected", Number(el.getAttribute("data-eng")) === idx);
     });
@@ -1832,30 +2058,6 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
   });
 
   /* ---- Page 6: Valuation & Scenario Switcher ---- */
-  document.getElementById("caseTabs").addEventListener("click", (e) => {
-    const btn = e.target.closest(".seg-btn");
-    if (!btn) return;
-    caseKey = btn.getAttribute("data-case");
-    document.querySelectorAll("#caseTabs .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
-    renderValuationPage();
-  });
-
-  document.getElementById("roicBtns").addEventListener("click", (e) => {
-    const btn = e.target.closest(".seg-btn");
-    if (!btn) return;
-    selRoic = btn.getAttribute("data-roic");
-    document.querySelectorAll("#roicBtns .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
-    updateSensitivity();
-  });
-
-  document.getElementById("gBtns").addEventListener("click", (e) => {
-    const btn = e.target.closest(".seg-btn");
-    if (!btn) return;
-    selG = btn.getAttribute("data-g");
-    document.querySelectorAll("#gBtns .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
-    updateSensitivity();
-  });
-
   function updateSensitivity() {
     const cell = SC.sensitivity.cells[`${selRoic}_${selG}`];
     if (!cell) return;
@@ -1881,7 +2083,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
       const bars = yrs.map((y, idx) => {
         const cx = hL + step * (idx + 0.5);
         const bw = step * 0.24;
-        const tip = `<strong>${y.fy} (${c.label})</strong><br/>Revenue: $${y.rev_b.toFixed(1)}B<br/>Op. Income: $${y.ebit_b.toFixed(1)}B<br/>CapEx: $${y.capex_b.toFixed(1)}B<br/>Free Cash Flow: $${y.fcff_b.toFixed(1)}B`;
+        const tip = `<strong>${y.fy} (${c.label})</strong><br/>${chrome("tip_revenue")}: $${y.rev_b.toFixed(1)}B<br/>${chrome("tip_op_income")}: $${y.ebit_b.toFixed(1)}B<br/>${chrome("tip_capex")}: $${y.capex_b.toFixed(1)}B<br/>${chrome("tip_free_cash_flow")}: $${y.fcff_b.toFixed(1)}B`;
         const bar = (v, x, delay, color, op) => `<rect class="svg-bar-v" style="--bd:${delay}ms" x="${x.toFixed(1)}" y="${mapY(v, tLo, tHi).toFixed(1)}" width="${bw.toFixed(1)}" height="${(mapY(0, tLo, tHi) - mapY(v, tLo, tHi)).toFixed(1)}" rx="3" fill="${color}" opacity="${op}"/>`;
         return `<g data-tip="${escAttr(tip)}">
           ${bar(y.rev_b, cx - bw * 1.5 - 2, idx * 65, "var(--blue)", 0.82)}
@@ -1890,18 +2092,18 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
           <text x="${cx.toFixed(1)}" y="${hH - 12}" text-anchor="middle" fill="var(--tick)" font-size="11">${y.fy}</text>
         </g>`;
       }).join("");
-      left.innerHTML = `<svg viewBox="0 0 ${hW} ${hH}" role="img" aria-label="Projected revenue, free cash flow, and CapEx">
+      left.innerHTML = `<svg viewBox="0 0 ${hW} ${hH}" role="img" aria-label="${escAttr(chrome("aria_trajectory"))}">
         <text x="${hL}" y="18" fill="var(--ink)" font-size="13" font-weight="700">${fmt(T.title_template, { label: c.label })}</text>
         <text x="${hL}" y="34" fill="var(--sub)" font-size="11">${fmt(T.subtitle_template, { pv: c.pv_explicit_b.toFixed(1), share: (100 - c.tv_share_pct).toFixed(1) })}</text>
-        <rect x="${hL}" y="42" width="10" height="7" rx="2" fill="var(--blue)"/><text x="${hL + 14}" y="49" fill="var(--sub)" font-size="10.5">Revenue</text>
-        <rect x="${hL + 75}" y="42" width="10" height="7" rx="2" fill="var(--green)"/><text x="${hL + 89}" y="49" fill="var(--sub)" font-size="10.5">Free Cash Flow</text>
-        <rect x="${hL + 185}" y="42" width="10" height="7" rx="2" fill="var(--coral)"/><text x="${hL + 199}" y="49" fill="var(--sub)" font-size="10.5">CapEx</text>
+        <rect x="${hL}" y="42" width="10" height="7" rx="2" fill="var(--blue)"/><text x="${hL + 14}" y="49" fill="var(--sub)" font-size="10.5">${chrome("legend_revenue")}</text>
+        <rect x="${hL + 75}" y="42" width="10" height="7" rx="2" fill="var(--green)"/><text x="${hL + 89}" y="49" fill="var(--sub)" font-size="10.5">${chrome("legend_fcf")}</text>
+        <rect x="${hL + 185}" y="42" width="10" height="7" rx="2" fill="var(--coral)"/><text x="${hL + 199}" y="49" fill="var(--sub)" font-size="10.5">${chrome("legend_capex")}</text>
         ${T.ticks.map((v) => `<line x1="${hL}" x2="${hW - hR}" y1="${mapY(v, tLo, tHi)}" y2="${mapY(v, tLo, tHi)}" stroke="var(--grid)"/><text x="${hL - 7}" y="${mapY(v, tLo, tHi) + 4}" text-anchor="end" fill="var(--tick)" font-size="10.5">$${v}</text>`).join("")}
         ${bars}
       </svg>`;
     } else if (c.cushion_chart) {
       const K = c.cushion_chart;
-      left.innerHTML = `<svg viewBox="0 0 ${hW} ${hH}" role="img" aria-label="Downside stress valuation cushion">
+      left.innerHTML = `<svg viewBox="0 0 ${hW} ${hH}" role="img" aria-label="${escAttr(chrome("aria_cushion"))}">
         <text x="${hL}" y="18" fill="var(--ink)" font-size="13" font-weight="700">${K.title}</text>
         <text x="${hL}" y="34" fill="var(--sub)" font-size="11">${K.subtitle}</text>
         ${K.items.map((it, idx) => {
@@ -1927,7 +2129,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
     ];
     const maxV = Math.max(B.min_axis_max, c.eq_b * 1.08);
     const step2 = hPlotW / cols.length;
-    right.innerHTML = `<svg viewBox="0 0 ${hW} ${hH}" role="img" aria-label="Valuation bridge components">
+    right.innerHTML = `<svg viewBox="0 0 ${hW} ${hH}" role="img" aria-label="${escAttr(chrome("aria_bridge"))}">
       <text x="${hL}" y="18" fill="var(--ink)" font-size="13" font-weight="700">${B.title}</text>
       <text x="${hL}" y="34" fill="var(--sub)" font-size="11">${fmt(B.subtitle_template, { label: c.label, ps: c.ps.toFixed(2), shares: B.shares_display, close: B.close_display })}</text>
       ${B.ticks.map((v) => `<line x1="${hL}" x2="${hW - hR}" y1="${mapY(v, 0, maxV)}" y2="${mapY(v, 0, maxV)}" stroke="var(--grid)"/><text x="${hL - 7}" y="${mapY(v, 0, maxV) + 4}" text-anchor="end" fill="var(--tick)" font-size="10.5">$${v}</text>`).join("")}
@@ -1958,9 +2160,9 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
         <td class="num-col">$${s.ev_b.toFixed(1)}B</td>
         <td class="num-col">$${s.debt_b.toFixed(2)}B</td>
         <td class="num-col">$${s.ps.toFixed(2)}</td>
-        <td class="num-col">${s.diff_jump_bps.toFixed(1)} bps</td>
-        <td class="num-col">${s.dilution_bps.toFixed(1)} bps</td>
-        <td class="num-col ${s.total_bps >= C.warn_spread_at_or_above ? "tone-warn" : ""}">${s.total_bps.toFixed(1)} bps</td>
+        <td class="num-col">${s.diff_jump_bps.toFixed(1)} ${chrome("unit_bps")}</td>
+        <td class="num-col">${s.dilution_bps.toFixed(1)} ${chrome("unit_bps")}</td>
+        <td class="num-col ${s.total_bps >= C.warn_spread_at_or_above ? "tone-warn" : ""}">${s.total_bps.toFixed(1)} ${chrome("unit_bps")}</td>
       </tr>`).join("");
 
     const wrap = document.getElementById("stressChartWrap");
@@ -1969,7 +2171,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
     const cx = (v) => cL + ((v - dLo) / (dHi - dLo)) * (cW - cL - cR);
     const rowH = (cH - cT - cB) / ST.rows.length;
     const close = MARKET.close_price;
-    wrap.innerHTML = `<svg viewBox="0 0 ${cW} ${cH}" role="img" aria-label="Re-solved stress test equity values per share">
+    wrap.innerHTML = `<svg viewBox="0 0 ${cW} ${cH}" role="img" aria-label="${escAttr(chrome("aria_stress"))}">
       <text x="${cL}" y="18" fill="var(--ink)" font-size="13.5" font-weight="700">${C.title}</text>
       <text x="${cL}" y="34" fill="var(--sub)" font-size="11.5">${C.subtitle}</text>
       ${C.ticks.map((v) => `<line x1="${cx(v)}" x2="${cx(v)}" y1="${cT - 4}" y2="${cH - cB}" stroke="var(--grid)"/><text x="${cx(v)}" y="${cH - 12}" text-anchor="middle" fill="var(--tick)" font-size="11">$${v}</text>`).join("")}
@@ -1979,10 +2181,10 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
         const y = cT + i * rowH + rowH / 2;
         const barW = cx(s.ps) - cx(dLo);
         const col = s.ps >= C.green_at_or_above ? "var(--green)" : (s.ps < C.coral_below ? "var(--coral)" : "var(--blue)");
-        return `<g data-tip="${escAttr(`<strong>${s.name}</strong><br/>Equity: $${s.ps.toFixed(2)}/sh<br/>Total Spread: ${s.total_bps.toFixed(1)} bps`)}">
+        return `<g data-tip="${escAttr(`<strong>${s.name}</strong><br/>${chrome("tip_equity")}: $${s.ps.toFixed(2)}${chrome("unit_sh")}<br/>${chrome("tip_total_spread")}: ${s.total_bps.toFixed(1)} ${chrome("unit_bps")}`)}">
           <text x="${cL - 12}" y="${y + 4}" text-anchor="end" fill="var(--ink)" font-size="11.5">${s.name}</text>
           <rect class="svg-bar-h" style="--bd:${i * 60}ms" x="${cx(dLo)}" y="${y - 7}" width="${barW.toFixed(1)}" height="14" rx="4" fill="${col}" opacity="0.88"/>
-          <text x="${(cx(s.ps) + 8).toFixed(1)}" y="${y + 4}" fill="var(--ink)" font-size="11.5" font-weight="700">$${s.ps.toFixed(0)} <tspan fill="var(--tick)" font-weight="500">(${s.total_bps.toFixed(0)} bps)</tspan></text>
+          <text x="${(cx(s.ps) + 8).toFixed(1)}" y="${y + 4}" fill="var(--ink)" font-size="11.5" font-weight="700">$${s.ps.toFixed(0)} <tspan fill="var(--tick)" font-weight="500">(${s.total_bps.toFixed(0)} ${chrome("unit_bps")})</tspan></text>
         </g>`;
       }).join("")}
     </svg>`;
@@ -1990,35 +2192,36 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
   }
 
   /* ---- Page 8: Interactive Belief Mixer ---- */
-  const sliderSuper = document.getElementById("sliderSuper");
-  const sliderDown = document.getElementById("sliderDown");
+  function sliderEls() {
+    return {
+      superEl: document.getElementById("sliderSuper"),
+      downEl: document.getElementById("sliderDown")
+    };
+  }
 
   function setBelief(ps, pd) {
     pSuper = Math.max(0, Math.min(100, Math.round(ps)));
     pDown = Math.max(0, Math.min(100 - pSuper, Math.round(pd)));
-    sliderSuper.value = String(pSuper);
-    sliderDown.value = String(pDown);
+    const sliders = sliderEls();
+    if (sliders.superEl) sliders.superEl.value = String(pSuper);
+    if (sliders.downEl) sliders.downEl.value = String(pDown);
     renderBeliefMixer();
   }
 
-  sliderSuper.addEventListener("input", () => {
-    const v = Number(sliderSuper.value);
-    pSuper = v;
-    if (pDown > 100 - v) { pDown = 100 - v; sliderDown.value = String(pDown); }
-    renderBeliefMixer();
-  });
-
-  sliderDown.addEventListener("input", () => {
-    const v = Number(sliderDown.value);
-    pDown = v;
-    if (pSuper > 100 - v) { pSuper = 100 - v; sliderSuper.value = String(pSuper); }
-    renderBeliefMixer();
-  });
-
-  document.querySelectorAll(".preset-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      setBelief(Number(btn.getAttribute("data-ps")), Number(btn.getAttribute("data-pd")));
-    });
+  document.getElementById("stage").addEventListener("input", (e) => {
+    const sliders = sliderEls();
+    if (!sliders.superEl || !sliders.downEl) return;
+    if (e.target === sliders.superEl) {
+      const v = Number(sliders.superEl.value);
+      pSuper = v;
+      if (pDown > 100 - v) { pDown = 100 - v; sliders.downEl.value = String(pDown); }
+      renderBeliefMixer();
+    } else if (e.target === sliders.downEl) {
+      const v = Number(sliders.downEl.value);
+      pDown = v;
+      if (pSuper > 100 - v) { pSuper = 100 - v; sliders.superEl.value = String(pSuper); }
+      renderBeliefMixer();
+    }
   });
 
   function renderBeliefMixer() {
@@ -2044,7 +2247,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
     vcEl.textContent = `${signed1(vsClose)}${BM.vs_close_suffix || ""}`;
     vcEl.style.color = vsClose >= 0 ? "var(--green)" : "var(--coral)";
     document.getElementById("mixVsAh").textContent = fmt(BM.vs_ah_template, { pct: signed1(vsAh) });
-    document.getElementById("mixSpread").textContent = mixSpread.toFixed(1) + " bps";
+    document.getElementById("mixSpread").textContent = mixSpread.toFixed(1) + " " + chrome("unit_bps");
 
     // Panel A: 3-regime belief heatmap
     const H = BM.heatmap;
@@ -2076,7 +2279,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
           const t = Math.max(0, Math.min(1, (v - DOWN) / (SUP - DOWN)));
           const seqIdx = Math.min(6, Math.floor(t * 7));
           const textFill = isLight ? (seqIdx >= 4 ? "#ffffff" : "#0f172a") : "#f8fafc";
-          const tip = `<strong>Click to select (${s}% ${RN.super} / ${m}% ${RN.mid} / ${d}% ${RN.down})</strong><br/>Implied: $${v.toFixed(0)}/sh`;
+          const tip = `<strong>${chrome("heat_click")} (${s}% ${RN.super} / ${m}% ${RN.mid} / ${d}% ${RN.down})</strong><br/>${chrome("heat_implied")}: $${v.toFixed(0)}${chrome("unit_sh")}`;
           cellsSvg += `<g class="heat-cell" data-s="${s}" data-d="${d}" data-tip="${escAttr(tip)}" style="cursor:pointer">
             <rect x="${x + 0.5}" y="${y + 0.5}" width="${bCell - 1}" height="${bCell - 1}" fill="var(--seq-${seqIdx})"/>
             <text x="${x + bCell / 2}" y="${y + bCell / 2 + 3.5}" text-anchor="middle" fill="${textFill}" font-size="9.2" font-weight="600">${Math.round(v)}</text>
@@ -2086,7 +2289,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
     }
 
     const hmWrap = document.getElementById("heatmapWrap");
-    hmWrap.innerHTML = `<svg viewBox="0 0 ${bW} ${bH}" role="img" aria-label="Three-regime belief heatmap">
+    hmWrap.innerHTML = `<svg viewBox="0 0 ${bW} ${bH}" role="img" aria-label="${escAttr(chrome("aria_heatmap"))}">
       <text x="${bL}" y="18" fill="var(--ink)" font-size="13" font-weight="700">${H.title}</text>
       <text x="${bL}" y="34" fill="var(--sub)" font-size="11">${H.subtitle}</text>
       <line x1="${bL}" x2="${bL + 22}" y1="49" y2="49" stroke="var(--ink)" stroke-width="3"/><text x="${bL + 28}" y="53" fill="var(--ink)" font-size="11">${H.close_legend}</text>
@@ -2118,7 +2321,7 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
     const rangeRows = P.rows;
     const rowH = (cH - cT - cB) / rangeRows.length;
     const pcWrap = document.getElementById("panelCWrap");
-    pcWrap.innerHTML = `<svg viewBox="0 0 ${cW} ${cH}" role="img" aria-label="Panel C full scenario valuation range">
+    pcWrap.innerHTML = `<svg viewBox="0 0 ${cW} ${cH}" role="img" aria-label="${escAttr(chrome("aria_panel_c"))}">
       <text x="${cL}" y="20" fill="var(--ink)" font-size="13.5" font-weight="700">${P.title}</text>
       <text x="${cL}" y="37" fill="var(--sub)" font-size="11.5">${fmt(P.subtitle_template, { mix: mixPrice.toFixed(0) })}</text>
       ${P.ticks.map((v) => `<line x1="${cx(v)}" x2="${cx(v)}" y1="${cT - 6}" y2="${cH - cB}" stroke="var(--grid)"/><text x="${cx(v)}" y="${cH - cB + 18}" text-anchor="middle" fill="var(--tick)" font-size="11">$${v}</text>`).join("")}
@@ -2148,15 +2351,48 @@ const DATA = /*__EXHIBITION_DATA__*/ {};
     </svg>`;
   }
 
+  function renderActiveSurfaces() {
+    renderPage1Segments();
+    renderHistory();
+    renderCreditPage();
+    renderValuationPage();
+    renderStressPage();
+    renderBeliefMixer();
+    selectEngine(selectedEngine);
+  }
+
+  function refreshNavChrome() {
+    prevBtn.disabled = currentPage === 0;
+    nextBtn.disabled = currentPage === CHAPTERS.length - 1;
+    nextBtn.textContent = currentPage === CHAPTERS.length - 1 ? (UI.end_label || chrome("end_label")) : (UI.next_label || chrome("next_label"));
+    pageCounter.textContent = fmt(UI.page_counter_template || chrome("page_counter_template") || "{n} / {total}", { n: currentPage + 1, total: CHAPTERS.length });
+    pageName.textContent = CHAPTERS[currentPage] || "";
+    progressFill.style.width = (((currentPage + 1) / CHAPTERS.length) * 100) + "%";
+    pillsWrap.querySelectorAll(".pill").forEach((p, i) => p.classList.toggle("active", i === currentPage));
+  }
+
+  function switchLanguage(nextLang) {
+    hideTip();
+    lang = nextLang === "zh-CN" ? "zh-CN" : "en";
+    bindLocalizedData();
+    buildAllPages();
+    applyChrome();
+    refreshNavChrome();
+    document.querySelectorAll(".page").forEach((el, idx) => {
+      el.classList.toggle("active", idx === currentPage);
+      el.classList.remove("from-left");
+    });
+    renderActiveSurfaces();
+    runCountUps(document.getElementById("page-" + currentPage));
+  }
+
+  document.getElementById("langToggle").addEventListener("click", () => {
+    switchLanguage(lang === "zh-CN" ? "en" : "zh-CN");
+  });
+
   /* ---- Initial Boot ---- */
-  pageCounter.textContent = fmt(UI.page_counter_template || "{n} / {total}", { n: 1, total: CHAPTERS.length });
-  pageName.textContent = CHAPTERS[0];
-  renderPage1Segments();
-  renderHistory();
-  renderCreditPage();
-  renderValuationPage();
-  renderStressPage();
-  renderBeliefMixer();
+  refreshNavChrome();
+  renderActiveSurfaces();
   prevBtn.disabled = true;
   runCountUps(document.getElementById("page-0"));
 })();

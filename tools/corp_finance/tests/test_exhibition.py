@@ -304,6 +304,55 @@ class TestExhibitionWorkflow(unittest.TestCase):
         ok, checks = verify_exhibition_html(build_exhibition_html(ed_pkt), require_node=False)
         self.assertTrue(ok, f"Checks failed: {[c for c in checks if not c[1]]}")
 
+    def test_payload_adapter_attaches_zh_overlay_without_duplicating_numbers(self) -> None:
+        payload = _micron_fixture_payload()
+        packet = payload_to_exhibition_packet(payload)
+        self.assertIn("i18n", packet)
+        zh = packet["i18n"]["zh"]
+        self.assertEqual(zh["meta"]["chapters"][0], "谜题")
+        self.assertIn("市场谜题", zh["puzzle"]["title"])
+        self.assertEqual(zh["belief_mixer"]["title"], "交互式信念混合器")
+        self.assertNotIn("anchors", zh.get("belief_mixer", {}))
+        self.assertNotIn("rows", zh.get("historical", {}).get("annual", {}))
+        self.assertEqual(packet["belief_mixer"]["anchors"]["mid"], payload["executive"]["belief_space"]["anchors"]["base"]["equity_ps_diluted"])
+        html_out = build_exhibition_html(packet)
+        self.assertIn('id="langToggle"', html_out)
+        self.assertIn("中文", html_out)
+        self.assertIn("zh-CN", html_out)
+        ok, checks = verify_exhibition_html(html_out, require_node=False)
+        self.assertTrue(ok, f"Checks failed: {[c for c in checks if not c[1]]}")
+        self.assertTrue(any("language toggle" in c[0] and c[1] for c in checks))
+
+    def test_zh_overlay_custom_override_and_english_fallback(self) -> None:
+        payload = _micron_fixture_payload()
+        packet = payload_to_exhibition_packet(
+            payload,
+            i18n_overrides={"zh": {"puzzle": {"title": "定制中文标题"}}},
+        )
+        self.assertEqual(packet["i18n"]["zh"]["puzzle"]["title"], "定制中文标题")
+        # Unspecified Chinese fields keep the auto-generated translation.
+        self.assertEqual(packet["i18n"]["zh"]["meta"]["chapters"][1], "历史")
+
+        english_only = payload_to_exhibition_packet(payload)
+        english_only.pop("i18n")
+        validate_exhibition_packet(english_only)
+        html_out = build_exhibition_html(english_only)
+        ok, checks = verify_exhibition_html(html_out, require_node=False)
+        self.assertTrue(ok, f"Checks failed: {[c for c in checks if not c[1]]}")
+
+        bad = payload_to_exhibition_packet(payload)
+        bad["i18n"] = {"zh": "not-an-object"}
+        with self.assertRaises(ExhibitionError):
+            validate_exhibition_packet(bad)
+
+    def test_runtime_verifier_requires_language_toggle(self) -> None:
+        payload = _micron_fixture_payload()
+        html_out = build_exhibition_html(payload_to_exhibition_packet(payload))
+        stripped = html_out.replace('id="langToggle"', 'id="langToggleMissing"', 1)
+        ok, checks = verify_exhibition_html(stripped, require_node=False)
+        self.assertFalse(ok)
+        self.assertTrue(any("language toggle" in c[0] and not c[1] for c in checks))
+
 
 if __name__ == "__main__":
     unittest.main()
